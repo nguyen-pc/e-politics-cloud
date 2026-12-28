@@ -1,0 +1,128 @@
+select:not([multiple]) {
+  cursor: pointer;
+  min-width: 0;
+  color: var(--forest);
+  text-overflow: ellipsis;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+select:not([multiple]):disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+select:not([multiple]):enabled:hover {
+  border-color: #87aa90;
+}
+select:not([multiple]):focus-visible,
+select:not([multiple]):open {
+  outline: 2px solid transparent;
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px #33794721;
+}
+dialog.panel {
+  scrollbar-width: thin;
+  scrollbar-color: #bdccbf transparent;
+}
+
+/* Keep native form submission, type-ahead and keyboard navigation. */
+@supports (appearance: base-select) {
+  select:not([multiple]),
+  select:not([multiple])::picker(select) {
+    appearance: base-select;
+  }
+  select:not([multiple]) {
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  select::picker-icon {
+    content: "";
+    width: 8px;
+    height: 8px;
+    flex: none;
+    margin: 0 5px 4px;
+    border: solid #4c6955;
+    border-width: 0 1.75px 1.75px 0;
+    transform: rotate(45deg);
+  }
+  select:open::picker-icon {
+    transform: translateY(4px) rotate(225deg);
+  }
+  select::picker(select) {
+    box-sizing: border-box;
+    width: anchor-size(width);
+    max-width: calc(100vw - 24px);
+    max-height: min(300px, 42dvh);
+    margin-block: 6px;
+    padding: 5px;
+    border: 1px solid #d4e1d6;
+    border-radius: 12px;
+    background: white;
+    box-shadow:
+      0 8px 28px #183e2521,
+      0 2px 5px #183e250a;
+    scrollbar-width: thin;
+    scrollbar-color: #b6ccbc transparent;
+    overscroll-behavior: contain;
+  }
+  select option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 42px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    font:
+      400 14px/1.45 "Be Vietnam Pro",
+      sans-serif;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    color: var(--forest);
+  }
+  select option:enabled:hover,
+  select option:focus-visible {
+    background: #f2f6f2;
+  }
+  select option:checked {
+    color: #235438;
+    background: #e4f2e7;
+    font-weight: 600;
+  }
+  select option:focus-visible {
+    outline: 2px solid #658e70;
+    outline-offset: -2px;
+  }
+  select option::checkmark {
+    order: 1;
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 13px;
+    margin: 0 5px 3px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    select::picker-icon {
+      transition: transform 0.16s;
+    }
+    select:open::picker(select) {
+      animation: select-enter 0.14s ease-out;
+    }
+    @keyframes select-enter {
+      from {
+        opacity: 0;
+        transform: translateY(-3px);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  }
+}

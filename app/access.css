@@ -1,0 +1,139 @@
+.access {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  background: white;
+}
+.accessArt {
+  padding: clamp(36px, 5vw, 90px);
+  background:
+    linear-gradient(#214933, transparent 26%) right bottom/100% 21vw no-repeat,
+    #214933 url("/landscape.svg") no-repeat right bottom/100% auto;
+  display: flex;
+  flex-direction: column;
+  color: white;
+}
+.accessArt .brand {
+  color: white;
+}
+.accessArt .brand > span {
+  background: #f0ca63;
+  color: #214933;
+}
+.accessArt .brand small {
+  color: #f0ca63;
+}
+.accessArt > div:last-child {
+  margin: clamp(48px, 11vh, 135px) 0 16vw;
+}
+.accessArt h1 {
+  font-weight: 700;
+  font-size: clamp(32px, 3.5vw, 64px);
+  letter-spacing: -0.04em;
+  margin: 20px 0;
+}
+.accessArt p {
+  max-width: 390px;
+  font-size: 16px;
+  color: #e0ecdf;
+}
+.accessPanel {
+  display: grid;
+  place-items: center;
+  padding: 36px;
+}
+.accessPanel form {
+  width: min(100%, 410px);
+  gap: 24px;
+}
+.accessPanel h1 {
+  font-weight: 700;
+  font-size: 34px;
+  letter-spacing: -1.3px;
+  margin-bottom: 9px;
+}
+.accessPanel .brand {
+  display: none;
+}
+.accessPanel .primary {
+  min-height: 52px;
+}
+.accessPanel small {
+  text-align: center;
+  line-height: 1.7;
+}
+.accessField {
+  position: relative;
+  display: block;
+  margin-top: 9px;
+}
+.accessField input {
+  margin: 0;
+  padding: 14px 46px;
+  height: 52px;
+}
+.accessField > svg,
+.accessField > button {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.accessField > svg {
+  left: 15px;
+  color: #647269;
+  width: 20px;
+}
+.accessField > button {
+  right: 3px;
+  width: 46px;
+}
+.accessPanel [role] {
+  background: #f9f4e8;
+  border-radius: 10px;
+  padding: 12px;
+}
+.bottom div.demo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 12px;
+}
+@media (max-width: 780px) {
+  .access {
+    grid-template-columns: 1fr;
+    background: #f5f7f4;
+    align-content: start;
+  }
+  .accessArt {
+    height: clamp(160px, 26vh, 250px);
+    padding: 25px;
+    background-size: auto 100%;
+    background-image:
+      linear-gradient(105deg, #214933 22%, transparent 72%),
+      url("/landscape.svg");
+  }
+  .accessArt > div:last-child {
+    display: none;
+  }
+  .accessPanel {
+    padding: 0 14px 20px;
+    place-items: start center;
+  }
+  .accessPanel form {
+    margin-top: -26px;
+    background: white;
+    padding: 25px 20px;
+    border-radius: 20px;
+    gap: 18px;
+    box-shadow: 0 4px 20px #1c44230c;
+  }
+  .accessPanel h1 {
+    font-size: 26px;
+  }
+  .accessPanel p {
+    font-size: 13px;
+  }
+  .accessPanel .primary {
+    min-height: 48px;
+  }
+}

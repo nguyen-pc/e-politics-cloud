@@ -1,0 +1,97 @@
+.practice-form p {
+  margin-top: 6px;
+  color: var(--muted);
+}
+.practice-top,
+.practice-count,
+.practice-topic,
+.practice-top label,
+.practice-count > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.practice-top,
+.practice-count {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.practice-top {
+  color: var(--green);
+  font-size: 14px;
+}
+.practice-form input[type="checkbox"] {
+  margin: 0;
+  flex: none;
+}
+.practice-top label,
+.practice-topic {
+  cursor: pointer;
+}
+.practice-list {
+  display: grid;
+  gap: 10px;
+}
+.practice-topic {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 16px;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.practice-topic > span:nth-child(2) {
+  flex: 1;
+}
+.practice-topic:hover,
+.practice-topic:has(:checked) {
+  border-color: var(--green);
+  background: #f3f9f3;
+}
+.practice-topic:has(:disabled) {
+  opacity: 0.55;
+  cursor: default;
+  background: white;
+  border-color: var(--line);
+}
+.practice-count {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.practice-count button {
+  width: 44px;
+  color: var(--green);
+  background: #edf4ec;
+  border-radius: 10px;
+}
+.practice-count input {
+  width: 72px;
+  text-align: center;
+  padding: 0;
+  appearance: textfield;
+}
+.practice-count input::-webkit-inner-spin-button,
+.practice-count input::-webkit-outer-spin-button {
+  appearance: none;
+}
+.practice-form [role="alert"] {
+  color: #a33025;
+}
+@media (max-width: 480px) {
+  .practice-topic {
+    gap: 10px;
+    padding: 10px;
+  }
+  .practice-topic .icon {
+    width: 38px;
+    height: 38px;
+  }
+  .practice-count > div {
+    gap: 5px;
+  }
+  .practice-count input {
+    width: 56px;
+  }
+  .practice-top {
+    font-size: 13px;
+  }
+}

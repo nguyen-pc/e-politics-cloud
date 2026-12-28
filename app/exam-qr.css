@@ -1,0 +1,129 @@
+.exam-actions,
+.exam-qr h2,
+.qr-actions,
+.qr-preview > div,
+.qr-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.exam-actions {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.exam-actions button {
+  padding: 0 11px;
+  border-radius: 9px;
+  font-size: 13px;
+  gap: 7px;
+}
+.exam-actions button:hover {
+  background: #eef5ed;
+}
+.exam-actions .qr-open {
+  background: #eef6ed;
+  color: #255439;
+}
+.exam-actions .qr-open:hover {
+  background: #dcecd9;
+}
+dialog.exam-qr {
+  width: min(92vw, 475px);
+  padding: 20px 24px;
+}
+.exam-qr .row {
+  margin-bottom: 14px;
+}
+.exam-qr .row button {
+  width: 44px;
+}
+.exam-qr h2 svg {
+  color: #346744;
+}
+.exam-qr label {
+  font-size: 13px;
+}
+.exam-qr select {
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.qr-preview {
+  margin: 16px 0 10px;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  background: #f3f7f2;
+  border: 1px solid #e2eae0;
+  border-radius: 14px;
+  padding: 14px 10px 5px;
+}
+.qr-preview canvas {
+  border-radius: 10px;
+}
+.qr-preview span,
+.qr-time,
+.qr-info,
+.exam-qr [role="status"] {
+  font-size: 13px;
+}
+.qr-preview strong {
+  font-size: 18px;
+  letter-spacing: 1.5px;
+  user-select: all;
+}
+.qr-preview button svg {
+  width: 16px;
+}
+.qr-time,
+.exam-qr [role="status"] {
+  text-align: center;
+  margin-bottom: 12px;
+}
+.exam-qr [role="status"] {
+  color: #295b38;
+}
+.exam-qr [role="status"]:empty {
+  display: none;
+}
+.exam-qr input {
+  font-size: 13px;
+  color: #46564a;
+  background: #fcfdfc;
+}
+.qr-actions {
+  margin: 12px 0 14px;
+}
+.qr-actions button {
+  flex: 1;
+  white-space: nowrap;
+  gap: 7px;
+  font-size: 13px;
+  padding: 0 8px;
+}
+.qr-actions button svg,
+.qr-info svg {
+  width: 18px;
+  height: 18px;
+}
+.qr-info {
+  align-items: flex-start;
+  font-size: 12px;
+}
+@media (max-width: 480px) {
+  .qr-actions {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .qr-actions button {
+    width: 100%;
+  }
+  .exam-actions button {
+    padding: 0 7px;
+  }
+  .exam-actions {
+    gap: 6px;
+  }
+  .exam-qr .row h2 {
+    font-size: 16px;
+  }
+}

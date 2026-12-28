@@ -1,0 +1,63 @@
+.ph-tabs,
+.ph-tabs a,
+.ph-summary,
+.ph-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ph-tabs {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.ph-tabs a {
+  padding: 12px 14px;
+  border-bottom: 3px solid transparent;
+}
+.ph-tabs [aria-current] {
+  border-color: var(--green);
+  color: var(--green);
+  font-weight: 600;
+}
+.ph-view {
+  overflow-wrap: anywhere;
+}
+.ph-item {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ph-summary {
+  justify-content: space-between;
+  flex: 1;
+  min-width: 0;
+}
+.ph-summary > div:last-child {
+  text-align: right;
+  flex: none;
+}
+.ph-summary strong,
+.ph-question p,
+.ph-question b {
+  color: var(--green);
+}
+.ph-item svg {
+  flex: none;
+}
+.ph-question {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.ph-question h3 {
+  margin: 10px 0;
+  font-weight: 600;
+}
+.ph-question small {
+  font-size: 14px;
+}
+.ph-question .ph-wrong {
+  color: #a33025;
+}
+.ph-view label input {
+  margin: 0;
+}

@@ -1,0 +1,15 @@
+.local/
+.demo/
+.env*
+.git/
+.next/
+node_modules/
+.vercel/
+supabase/.temp/
+supabase/.branches/
+*.tsbuildinfo
+*.log
+*.pem
+*.key
+*.pfx
+*.dump

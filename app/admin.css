@@ -1,0 +1,454 @@
+.admin-tools,
+.admin-search,
+.question-filters,
+.question-filters > div,
+.question-actions,
+.confirm-actions,
+.guide-card h3 {
+  display: flex;
+  align-items: center;
+}
+.admin-tools {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.admin-search {
+  position: relative;
+  flex: 1 1 250px;
+  min-width: 0;
+}
+.admin-search > svg {
+  position: absolute;
+  left: 16px;
+  width: 20px;
+  color: #65786c;
+  pointer-events: none;
+}
+.admin-search input {
+  background: #f7f9f6;
+  border-color: #d9e3d9;
+  border-radius: 12px;
+  padding: 0 44px;
+  height: 46px;
+  transition: 0.18s;
+}
+.admin-search input:focus {
+  background: white;
+  border-color: #396a48;
+  outline: 3px solid #e3efe5;
+  outline-offset: 0;
+}
+.admin-search input::placeholder {
+  color: #65756b;
+}
+.admin-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.admin-search button {
+  position: absolute;
+  right: 0;
+  width: 44px;
+}
+.admin-tools > .primary {
+  white-space: nowrap;
+  padding: 0 15px;
+  gap: 8px;
+  font-size: 13px;
+}
+.admin-tools > .primary svg,
+.item button svg,
+.question-guide button svg {
+  width: 18px;
+  height: 18px;
+}
+.admin-tools > .outlineBtn {
+  border-color: #bed0c1;
+}
+.admin-tools > .outlineBtn:hover {
+  background: #eef5ec;
+  color: var(--green);
+  border-color: #61826a;
+}
+.question-bank {
+  container-type: inline-size;
+}
+.question-guide {
+  position: relative;
+}
+.question-guide > button {
+  padding: 0 9px;
+  font-size: 13px;
+  white-space: nowrap;
+  border-radius: 10px;
+}
+.question-guide > button[aria-expanded="true"] {
+  background: #edf4ec;
+}
+.guide-layer {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  padding-top: 9px;
+  width: min(372px, 100cqw);
+  z-index: 15;
+}
+.guide-card {
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 10px 36px #19372326;
+  border: 1px solid #dfe8de;
+  padding: 18px 20px;
+  font-size: 13px;
+  line-height: 1.65;
+  max-height: 65dvh;
+  overflow: auto;
+}
+.guide-card h3 {
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #284d35;
+  margin-bottom: 7px;
+}
+.guide-card h3 svg {
+  width: 18px;
+  height: 18px;
+}
+.guide-card h3:not(:first-child) {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 14px;
+}
+.guide-card p,
+.guide-card ol {
+  color: #49574d;
+}
+.guide-card ol {
+  padding-left: 18px;
+  list-style: decimal;
+}
+.guide-card li {
+  padding: 2px 0 3px 3px;
+}
+.guide-card li::marker {
+  color: #305a3c;
+  font-weight: 600;
+}
+.guide-card small {
+  background: #eff5ed;
+  border-radius: 7px;
+  padding: 7px 9px;
+  color: #356041;
+  margin-top: 10px;
+}
+.question-filters {
+  margin-top: 18px;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+}
+.question-filters > div {
+  gap: 24px;
+}
+.question-filters button {
+  font-size: 13px;
+  color: #65756b;
+  padding: 0 2px 8px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.question-filters button span {
+  border-radius: 20px;
+  background: #f0f3ef;
+  padding: 2px 7px;
+  font-size: 11px;
+}
+.question-filters button[aria-pressed="true"] {
+  color: #255335;
+  font-weight: 600;
+  border-color: #315b40;
+}
+.question-filters button[aria-pressed="true"] span {
+  background: #e2f0e1;
+}
+.question-filters label {
+  position: relative;
+  min-width: 0;
+  max-width: 255px;
+  margin-bottom: 7px;
+}
+.question-filters label svg {
+  position: absolute;
+  width: 17px;
+  left: 6px;
+  top: 10px;
+  pointer-events: none;
+  color: var(--green);
+}
+.question-filters select {
+  border: 0;
+  margin: 0;
+  padding: 0 6px 0 30px;
+  font-size: 13px;
+  cursor: pointer;
+  color: #39543f;
+  min-height: 44px;
+  text-overflow: ellipsis;
+}
+.question-bank .item {
+  padding: 16px 0;
+  flex-wrap: nowrap;
+}
+.question-bank .item > div:first-child {
+  min-width: 0;
+}
+.question-bank > .row:last-child {
+  padding-top: 12px;
+}
+.question-actions {
+  gap: 4px;
+  flex-shrink: 0;
+}
+.question-actions button {
+  padding: 0 13px;
+  gap: 7px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.question-actions button:hover {
+  background: #eff6ef;
+}
+.item .remove-item {
+  color: #b13835;
+}
+.question-actions .remove-item:hover {
+  background: #fff1ef;
+}
+dialog.confirm-box {
+  width: min(92vw, 450px);
+  padding: 24px;
+  box-shadow: 0 20px 60px #0b221936;
+}
+.confirm-box::backdrop {
+  background: #10261c80;
+  backdrop-filter: blur(3px);
+}
+.confirm-box .row button {
+  width: 44px;
+}
+.confirm-box h2 {
+  font-size: 21px;
+  margin: 16px 0 12px;
+}
+.confirm-symbol {
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #e9f4eb;
+  color: #315b40;
+  width: 48px;
+  height: 48px;
+}
+.destructive .confirm-symbol {
+  color: #b43129;
+  background: #fff0ec;
+}
+.confirm-subject {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f4f7f3;
+  font-weight: 500;
+  margin-bottom: 12px;
+  max-height: 20vh;
+  overflow: auto;
+}
+.confirm-actions {
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+.confirm-actions .primary {
+  padding: 0 16px;
+}
+.destructive .confirm-actions button:last-child {
+  background: #b43530;
+}
+@container (max-width:900px) {
+  .question-bank .admin-search {
+    flex-basis: calc(100% - 150px);
+  }
+  .question-bank .admin-tools {
+    gap: 10px;
+  }
+  .question-bank .admin-tools > .primary {
+    flex-grow: 1;
+  }
+  .question-bank .admin-tools > .add-item {
+    flex-basis: 150px;
+  }
+}
+@container (max-width:560px) {
+  .question-bank .admin-tools {
+    gap: 8px;
+  }
+  .question-bank .admin-search {
+    flex-basis: calc(100% - 112px);
+  }
+  .question-bank .admin-search input {
+    font-size: 13px;
+    padding: 0 28px 0 34px;
+  }
+  .question-bank .admin-search > svg {
+    left: 10px;
+    width: 17px;
+  }
+  .question-guide > button {
+    padding: 0 4px;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .question-bank .admin-tools > .primary {
+    font-size: 12px;
+    gap: 6px;
+    padding: 0 8px;
+  }
+  .question-bank .admin-tools > .add-item {
+    flex-basis: 100%;
+  }
+  .question-filters {
+    gap: 4px;
+    margin-top: 12px;
+  }
+  .question-filters label {
+    order: -1;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+  }
+  .question-filters > div {
+    justify-content: space-between;
+    width: 100%;
+    gap: 2px;
+  }
+  .question-filters button {
+    gap: 4px;
+    font-size: 12px;
+    padding: 0 0 6px;
+  }
+  .question-filters button span {
+    padding: 2px 5px;
+  }
+  .question-actions {
+    gap: 0;
+  }
+  .question-actions button {
+    width: 44px;
+    padding: 0;
+  }
+  .question-actions span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.user-tabs button[aria-selected="true"] {
+  color: #255335;
+  font-weight: 600;
+  border-color: #315b40;
+}
+.user-tabs button[aria-selected="true"] span {
+  background: #e0f0e4;
+}
+.user-tabs svg,
+.account-actions svg {
+  width: 18px;
+  height: 18px;
+}
+.user-bank .account-list .item {
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.account-person,
+.account-name,
+.account-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.account-person {
+  min-width: 0;
+  flex: 1 1 260px;
+}
+.account-person > div {
+  min-width: 0;
+}
+.account-name,
+.account-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.account-name .badge {
+  font-size: 11px;
+  padding: 3px 9px;
+}
+.account-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e6f1e5;
+  color: #285039;
+  flex: none;
+  font-weight: 600;
+}
+.account-avatar.is-admin {
+  background: #eaf0fb;
+  color: #445c91;
+}
+.account-actions button {
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.account-actions button:hover {
+  background: #f0f5ef;
+}
+.account-actions button:last-child {
+  background: #f3f7f2;
+}
+.account-actions button:last-child:hover {
+  background: #e8f2e6;
+}
+.role-confirm {
+  background: #fff5df;
+  color: #704a12;
+  padding: 14px;
+  border-radius: 10px;
+  line-height: 1.65;
+}
+.role-confirm input {
+  margin-right: 6px;
+}
+@container (max-width:560px) {
+  .user-bank .account-list .item {
+    gap: 8px;
+  }
+  .account-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .account-actions button {
+    padding: 0 9px;
+  }
+  .user-tabs svg {
+    width: 16px;
+  }
+  .user-bank .admin-search input::placeholder {
+    font-size: 12px;
+  }
+}

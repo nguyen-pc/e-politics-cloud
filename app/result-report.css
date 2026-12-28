@@ -1,0 +1,308 @@
+.report-panel {
+  container-type: inline-size;
+}
+.report-tools,
+.report-tools [role="status"],
+.report-marks,
+.report-dates > button {
+  display: flex;
+  align-items: center;
+}
+.report-tools {
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.report-tools [role="status"] {
+  margin-right: auto;
+  gap: 10px;
+  color: var(--muted);
+}
+.report-tools [role="status"] b {
+  color: var(--forest);
+  font-size: 18px;
+}
+.report-tools svg {
+  width: 18px;
+  height: 18px;
+}
+.report-reset {
+  font-size: 13px;
+}
+.report-reset:disabled {
+  color: var(--muted);
+  opacity: 0.8;
+}
+.report-tools .question-guide {
+  order: 1;
+}
+.report-tools .primary {
+  order: 2;
+}
+.report-panel [role="alert"] {
+  margin-bottom: 14px;
+}
+.report-grid {
+  table-layout: fixed;
+}
+.report-grid th {
+  padding: 12px 8px 14px;
+  background: #f3f7f2;
+  color: #465d4c;
+  font-weight: 600;
+  white-space: normal;
+}
+.report-grid th:first-child {
+  width: 28%;
+  padding-left: 14px;
+}
+.report-grid th:nth-child(2) {
+  width: 22%;
+}
+.report-grid th:nth-child(3) {
+  width: 19%;
+}
+.report-grid th:nth-child(4) {
+  width: 16%;
+}
+.report-grid th:last-child {
+  width: 15%;
+  padding-right: 14px;
+}
+.report-grid td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 15px 8px;
+}
+.report-grid td:first-child {
+  padding-left: 14px;
+}
+.report-grid td:last-child {
+  white-space: nowrap;
+}
+.report-grid tbody tr:hover {
+  background: #fafcf9;
+}
+.report-grid input,
+.report-grid select,
+.report-dates > button {
+  font:
+    400 13px "Be Vietnam Pro",
+    sans-serif;
+  background: white;
+  border: 1px solid #d6e0d6;
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 8px 9px;
+  margin: 0;
+  color: var(--forest);
+  min-width: 0;
+}
+.report-grid input::placeholder {
+  color: #6b796e;
+}
+.report-grid input:focus,
+.report-grid select:focus,
+.report-dates > button[aria-expanded="true"] {
+  outline: 2px solid #bdd3bd;
+  border-color: #456448;
+}
+.report-grid select,
+.report-marks,
+.report-text,
+.report-dates {
+  margin-top: 7px;
+  display: flex;
+  align-items: center;
+}
+.report-text,
+.report-dates {
+  position: relative;
+}
+.report-grid .report-text input {
+  padding-left: 32px;
+}
+.report-text svg,
+.report-dates svg {
+  height: 16px;
+  width: 16px;
+  color: #64766a;
+}
+.report-text svg {
+  position: absolute;
+  left: 10px;
+  pointer-events: none;
+}
+.report-dates > button {
+  gap: 6px;
+  width: 100%;
+  justify-content: flex-start;
+}
+.report-dates > button span {
+  flex: 1;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.25;
+}
+.report-marks {
+  gap: 5px;
+}
+.report-marks input {
+  padding-inline: 2px;
+  text-align: center;
+}
+.report-dates > button {
+  padding-block: 4px;
+}
+.date-box {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 15px 18px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 10px 28px #203c3021;
+  width: 266px;
+  display: grid;
+  gap: 12px;
+}
+.date-box input {
+  display: block;
+  margin-top: 5px;
+  width: 100%;
+}
+.date-box .primary {
+  padding: 0 16px;
+}
+.guide-card p + p {
+  margin-top: 6px;
+}
+@container (max-width:900px) {
+  .report-grid th {
+    padding-inline: 5px;
+  }
+  .report-grid th:first-child {
+    width: 24%;
+  }
+  .report-grid th:nth-child(2) {
+    width: 21%;
+  }
+  .report-grid th:nth-child(3) {
+    width: 20%;
+  }
+  .report-grid th:nth-child(4) {
+    width: 18%;
+  }
+  .report-grid th:last-child {
+    width: 17%;
+  }
+  .report-grid input,
+  .report-grid select,
+  .report-dates > button {
+    font-size: 12px;
+  }
+}
+@container (max-width:730px) {
+  .report-tools {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 10px;
+    margin-bottom: 12px;
+    position: relative;
+  }
+  .report-tools .question-guide {
+    position: static;
+    order: 0;
+    justify-self: end;
+  }
+  .report-tools .guide-layer {
+    top: 44px;
+  }
+  .report-tools .report-reset {
+    grid-row: 2;
+    justify-self: start;
+  }
+  .report-tools .primary {
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  .report-grid,
+  .report-grid thead,
+  .report-grid tbody {
+    display: block;
+  }
+  .report-grid thead tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 12px;
+    background: #f3f7f2;
+    border-radius: 12px;
+  }
+  .report-grid thead th:nth-child(n) {
+    width: 100%;
+    min-width: 0;
+    display: block;
+    padding: 0;
+  }
+  .report-grid th:nth-child(3) {
+    grid-column: 1/-1;
+  }
+  .report-grid th:nth-child(5) select {
+    display: block;
+  }
+  .report-grid .date-box {
+    width: min(100%, 280px);
+  }
+  .report-grid tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 5px 10px;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    padding: 14px 0;
+  }
+  .report-grid tbody td:nth-child(n) {
+    display: block;
+    height: auto;
+    padding: 0;
+    border: 0;
+    font-size: 12px;
+  }
+  .report-grid tbody td:first-child {
+    grid-column: 1/-1;
+    font-size: 14px;
+  }
+  .report-grid tbody td:nth-child(3) {
+    grid-row: 3;
+    grid-column: 1;
+  }
+  .report-grid tbody td:nth-child(4),
+  .report-grid tbody td:nth-child(5) {
+    grid-row: 2/4;
+  }
+  .report-grid tbody td:nth-child(4) {
+    grid-column: 2;
+  }
+  .report-grid tbody td:nth-child(5) {
+    grid-column: 3;
+  }
+}
+@container (max-width:360px) {
+  .report-grid thead th:nth-child(-n + 2) {
+    grid-column: 1/-1;
+  }
+  .report-tools [role="status"] {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .report-tools .primary {
+    font-size: 12px;
+  }
+  .report-tools .question-guide > button {
+    padding: 0 5px;
+  }
+}
