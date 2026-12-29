@@ -544,16 +544,23 @@ function Builder({ s, seed, clone }: { s: State; seed: Seed; clone: boolean }) {
                 </Button>
               </div>
             </div>
-            <div className="ed-tools">
+            <div className="ed-tools" role="group" aria-label="Công cụ soạn đề">
               <button
                 disabled={cards.length >= 2000}
+                aria-label="Thêm câu hỏi"
+                data-short="Thêm câu"
                 title="Thêm câu hỏi"
                 onClick={() => insert([blankCard()])}
               >
                 <Plus />
                 Thêm câu hỏi
               </button>
-              <button title="Chọn từ ngân hàng" onClick={() => open("bank")}>
+              <button
+                aria-label="Chọn từ ngân hàng"
+                data-short="Ngân hàng"
+                title="Chọn từ ngân hàng"
+                onClick={() => open("bank")}
+              >
                 <LibraryBig />
                 Ngân hàng
               </button>

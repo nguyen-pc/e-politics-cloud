@@ -14,7 +14,7 @@
 .ed-main{min-width:0;flex:1;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .ed-main>.row{padding:0 6px;margin-bottom:-8px}
 .ed-tools{position:sticky;top:100px;display:grid;width:178px;flex:none;gap:3px;background:white;padding:8px;border-radius:15px;box-shadow:0 6px 20px #1638200a;border:1px solid var(--line)}
-.ed-tools>button,.ed-tools>a.primary{justify-content:flex-start;padding:0 10px;gap:10px;background:white;color:#285039;border:none;font-weight:500;border-radius:9px}
+.editor .ed-tools>[data-short]{justify-content:flex-start;padding:0 10px;gap:10px;background:white;color:#285039;border:none;font-weight:500;border-radius:9px}
 .ed-tools>button:first-child{background:#e9f3eb;font-weight:600}
 .ed-tools>button:hover,.ed-tools>a.primary:hover{background:#f1f5ee;color:#285039}
 .ed-title.panel{border-top:6px solid #2c563d}
@@ -85,8 +85,8 @@ dialog.ed-side[open]{display:flex;flex-direction:column;gap:12px}
 .ed-bank-bottom{padding-top:12px;border-top:1px solid var(--line)}
 @media(max-width:1100px){
 .ed-tools{width:54px;padding:4px}
-.ed-tools>button,.ed-tools>a.primary{font-size:0;gap:0;justify-content:center;padding:0}
-.ed-tools>a.primary:before{content:""}
+.editor .ed-tools>[data-short]{font-size:0;gap:0;justify-content:center;padding:0}
+.editor .ed-tools>[data-short]{min-width:0;min-height:44px;white-space:nowrap}
 .ed-bar{gap:6px}
 .ed-bar [role=status]{order:5;width:100%;margin:0}
 }
@@ -104,9 +104,12 @@ dialog.ed-side[open]{display:flex;flex-direction:column;gap:12px}
 .ed-card-foot{gap:4px 12px}
 .ed-card-foot button{font-size:12px}
 .ed-line>button:not(.ed-label){width:30px}
-.ed-tools{position:fixed;z-index:12;top:auto;bottom:86px;left:50%;transform:translateX(-50%);display:flex;width:max-content;gap:10px;box-shadow:0 4px 20px #173d2426}
-.ed-tools>button,.ed-tools>a.primary{width:46px}
-.ed-actions{padding-bottom:52px}
+.ed-work{flex-wrap:wrap;gap:12px}
+.ed-main{flex-basis:100%}
+.ed-tools{position:static;order:-1;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+.editor .ed-tools>[data-short]{flex-direction:column;min-height:56px;gap:4px}
+.editor .ed-tools>[data-short]::after{content:attr(data-short);font-size:clamp(10px,2.95vw,12px);line-height:1.35}
+.editor .ed-tools>[data-short]:hover{background:#e9f3eb;color:#285039}
 dialog.ed-side.panel{padding:14px;border-radius:0}
 .ed-settings{font-size:13px}
 .ed-option{gap:6px;padding:0 8px}

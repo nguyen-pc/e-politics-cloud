@@ -127,6 +127,8 @@ export default function ExcelImport({
         <Button
           className="outlineBtn"
           title={label}
+          aria-label={label}
+          data-short={onCards && ref === firstPicker ? "Nhập Excel" : undefined}
           type="button"
           disabled={busy}
           onClick={() => ref.current?.click()}
@@ -143,6 +145,8 @@ export default function ExcelImport({
       <a
         className="primary outlineBtn"
         title="Tải mẫu Excel"
+        aria-label="Tải mẫu Excel"
+        data-short={onCards ? "Tải mẫu" : undefined}
         download
         href={
           "/api/" + resource + "/template" + (onCards ? "?target=exam" : "")

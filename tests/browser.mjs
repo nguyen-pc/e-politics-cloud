@@ -817,6 +817,42 @@ try {
   );
   await page.setViewportSize({ width: 360, height: 800 });
   await item.getByRole("button", { name: "Sửa" }).click();
+  const tools = page.locator(".ed-tools");
+  await tools.waitFor();
+  for (const width of [320, 360, 390, 430, 768, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    const layout = await tools.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const buttons = [...el.querySelectorAll(":scope > button,:scope > a")];
+      return {
+        count: buttons.length,
+        fits: buttons.every(
+          (b) =>
+            b.scrollWidth <= b.clientWidth + 1 &&
+            b.getBoundingClientRect().height >= 44 &&
+            b.getBoundingClientRect().height <= 64,
+        ),
+        inline:
+          getComputedStyle(el).position === "static" &&
+          box.bottom <=
+            document.querySelector(".ed-main").getBoundingClientRect().top,
+        height: box.height,
+      };
+    });
+    assert.equal(layout.count, 4);
+    assert(layout.fits, JSON.stringify({ width, layout }));
+    if (width <= 760)
+      assert(
+        layout.inline && layout.height <= 76,
+        JSON.stringify({ width, layout }),
+      );
+    if (width === 390)
+      await page.screenshot({ path: ".demo/editor-tools-mobile.png" });
+  }
+  await page.setViewportSize({ width: 360, height: 800 });
+  const chooseFile = page.waitForEvent("filechooser");
+  await tools.getByRole("button", { name: "Nhập Excel" }).click();
+  await (await chooseFile).setFiles([]);
   await openBank();
   await expand(law);
   assert.equal(
