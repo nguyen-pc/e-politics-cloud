@@ -61,13 +61,13 @@ export async function saveDraft(q: Query, b: Record<string, unknown>) {
       ? await q(
           `insert into quiz.exams
  (id,title,description,mode,question_count,duration_minutes,passing_score,start_at,end_at,release_results,show_answers,exit_limit,auto_submit,editor,status,revision,join_code)
- values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15,1,$16)
+ values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::text::jsonb,$15,1,$16)
  on conflict(id) do nothing returning revision`,
           [...values, randomBytes(4).toString("hex").toUpperCase()],
         )
       : await q(
           `update quiz.exams set title=$2,description=$3,mode=$4,question_count=$5,duration_minutes=$6,passing_score=$7,start_at=$8,end_at=$9,
- release_results=$10,show_answers=$11,exit_limit=$12,auto_submit=$13,editor=$14::jsonb,status=$15,revision=revision+1
+ release_results=$10,show_answers=$11,exit_limit=$12,auto_submit=$13,editor=$14::text::jsonb,status=$15,revision=revision+1
  where id=$1 and status='draft' and revision=$16 returning revision`,
           [...values, rev],
         );

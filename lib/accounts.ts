@@ -199,7 +199,7 @@ export async function importAccounts(
   const usedCodes = new Set(
     (
       await q(
-        "select student_code from quiz.profiles where student_code in (select value from jsonb_array_elements_text($1))",
+        "select student_code from quiz.profiles where student_code in (select value from jsonb_array_elements_text($1::text::jsonb))",
         [JSON.stringify([...codes.keys()])],
       )
     ).map((x) => x.student_code),
@@ -207,7 +207,7 @@ export async function importAccounts(
   const usedEmails = new Set(
     (
       await q(
-        "select lower(email) email from auth.users where lower(email) in (select value from jsonb_array_elements_text($1))",
+        "select lower(email) email from auth.users where lower(email) in (select value from jsonb_array_elements_text($1::text::jsonb))",
         [JSON.stringify([...emails.keys()])],
       )
     ).map((x) => x.email),

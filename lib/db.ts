@@ -27,6 +27,8 @@ const cache = globalThis as typeof globalThis & {
   choicesReady?: Promise<void>;
   sqlClient?: ReturnType<typeof postgres>;
 };
+// Bind JSON.stringify output as $n::text::jsonb. If PostgreSQL infers jsonb
+// directly, postgres.js serializes the JSON string a second time.
 export type Query = (
   sql: string,
   params?: (string | boolean | number | null)[],

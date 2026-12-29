@@ -36,7 +36,7 @@ const questionBody = z
 const question = questionBody.safeExtend({ category_id: uuid });
 async function insert(q: Query, b: z.infer<typeof question>) {
   const [row] = await q(
-    "insert into quiz.questions(category_id,content,options,correct_option_id,explanation,practice_eligible) values($1,$2,$3,$4,$5,$6) returning *",
+    "insert into quiz.questions(category_id,content,options,correct_option_id,explanation,practice_eligible) values($1,$2,$3::text::jsonb,$4,$5,$6) returning *",
     [
       b.category_id,
       b.content,
@@ -237,7 +237,7 @@ export async function manage(
       ],
     );
     await q(
-      "insert into quiz.exam_questions select $1,id from quiz.questions where id in (select value::uuid from jsonb_array_elements_text($2)) and not practice_eligible and archived_at is null",
+      "insert into quiz.exam_questions select $1,id from quiz.questions where id in (select value::uuid from jsonb_array_elements_text($2::text::jsonb)) and not practice_eligible and archived_at is null",
       [e.id, JSON.stringify(v.pool)],
     );
   } else if (op === "publish") {

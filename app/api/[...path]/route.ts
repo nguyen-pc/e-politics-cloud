@@ -137,7 +137,7 @@ async function handle(req: Request) {
            count(*) filter(where aq.selected_option_id is distinct from aq.question_snapshot->>'key')::int as missed,
            count(*)::int as total
            from quiz.attempt_questions aq join quiz.attempts a on a.id=aq.attempt_id
-           where a.status<>'in_progress' and a.id in(select value::uuid from jsonb_array_elements_text($1))
+           where a.status<>'in_progress' and a.id in(select value::uuid from jsonb_array_elements_text($1::text::jsonb))
            group by aq.question_snapshot->>'content'
            having count(*) filter(where aq.selected_option_id is distinct from aq.question_snapshot->>'key')>0
            order by missed desc,content limit 5`,
@@ -175,7 +175,7 @@ async function handle(req: Request) {
                    row_number() over (partition by q.category_id order by random()) as round_no
             from quiz.questions q join quiz.categories c on c.id=q.category_id
             where q.practice_eligible and q.archived_at is null
-              and q.category_id in (select value::uuid from jsonb_array_elements_text($1::jsonb))
+              and q.category_id in (select value::uuid from jsonb_array_elements_text($1::text::jsonb))
           ), picked as (
             select * from ranked order by round_no,random() limit $2
           )

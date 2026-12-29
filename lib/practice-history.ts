@@ -31,7 +31,7 @@ export async function savePractice(
   const rows = await q(
     `select q.id,c.name category_name,q.content,q.options,q.correct_option_id,q.explanation,
  a.item->>'choice' selected_option_id
- from jsonb_array_elements($1::jsonb) with ordinality as a(item,pos)
+ from jsonb_array_elements($1::text::jsonb) with ordinality as a(item,pos)
  join quiz.questions q on q.id=(a.item->>'id')::uuid
  join quiz.categories c on c.id=q.category_id
  where q.practice_eligible and exists (
@@ -55,13 +55,13 @@ export async function savePractice(
   ];
   const saved = await q(
     `insert into quiz.practice_history(user_id,id,topics,total,correct,questions)
- values($1,$2,array(select jsonb_array_elements_text($3::jsonb)),$4,$5,$6::jsonb)
+ values($1,$2,array(select jsonb_array_elements_text($3::text::jsonb)),$4,$5,$6::text::jsonb)
  on conflict(user_id,id) do nothing returning id`,
     params,
   );
   if (!saved.length) {
     const [same] = await q(
-      "select id from quiz.practice_history where user_id=$1 and id=$2 and questions=$3::jsonb",
+      "select id from quiz.practice_history where user_id=$1 and id=$2 and questions=$3::text::jsonb",
       [uid, id, JSON.stringify(rows)],
     );
     if (!same) fail("Lượt ôn luyện đã được lưu với đáp án khác.", 409);
