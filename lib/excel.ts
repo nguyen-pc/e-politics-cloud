@@ -1,4 +1,3 @@
-import ExcelJS from "exceljs";
 import { z } from "zod";
 export function fail(message = "Dữ liệu không hợp lệ.", status = 400): never {
   throw Response.json({ error: message }, { status });
@@ -14,6 +13,7 @@ export async function readUpload(input: unknown) {
     if (bytes.readUInt32LE(i) === 0x02014b50)
       size += bytes.readUInt32LE(i + 24);
   if (!size || size > 5000000) fail("Tệp quá lớn hoặc không hợp lệ.");
+  const { default: ExcelJS } = await import("exceljs");
   const book = new ExcelJS.Workbook();
   try {
     await book.xlsx.load(

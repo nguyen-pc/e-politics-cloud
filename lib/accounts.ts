@@ -1,5 +1,4 @@
 import { randomBytes } from "node:crypto";
-import ExcelJS from "exceljs";
 import { z } from "zod";
 import { demo, provisioning, type Query } from "./db";
 import { hashPassword } from "./password.mjs";
@@ -22,6 +21,7 @@ const nameRule = z.string().trim().min(1).max(150);
 type Account = { name: string; code: string; email: string; password: string };
 
 export async function accountTemplate(role: Role) {
+  const { default: ExcelJS } = await import("exceljs");
   const book = new ExcelJS.Workbook();
   const admin = role === "admin";
   const sheet = book.addWorksheet(labels[role], {
@@ -147,6 +147,7 @@ export async function importAccounts(
   b: Record<string, unknown>,
   created: string[],
 ) {
+  const { default: ExcelJS } = await import("exceljs");
   const sheet = await readUpload(b.data);
   const headers = columns[role];
   if (

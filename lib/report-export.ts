@@ -1,6 +1,6 @@
-import ExcelJS from "exceljs";
 import { z } from "zod";
 import {
+  exitWarning,
   emptyFilters,
   filterRows,
   filterError,
@@ -15,6 +15,7 @@ const day = z.union([z.literal(""), z.iso.date()]);
 const request = z
   .object({
     exam: z.string().max(2000),
+    examId: z.union([z.literal(""), z.uuid()]),
     student: z.string().max(2000),
     from: day,
     to: day,
@@ -47,6 +48,7 @@ export async function exportResults(
       );
     }
   }
+  const { default: ExcelJS } = await import("exceljs");
   const book = new ExcelJS.Workbook();
   const sheet = book.addWorksheet("Kết quả", {
     views: [{ state: "frozen", ySplit: 1 }],
@@ -63,9 +65,11 @@ export async function exportResults(
     "Mã chiến sĩ",
     "Lần rời trang",
     "Cảnh báo",
+    "Mã đề",
+    "Mã tham gia",
   ].map((header, i) => ({
     header,
-    width: [46, 31, 17, 13, 17, 17, 14, 24, 22, 18, 46][i],
+    width: [46, 31, 17, 13, 17, 17, 14, 24, 22, 18, 46, 14, 22][i],
   }));
   const header = sheet.getRow(1);
   header.height = 26;
@@ -76,7 +80,7 @@ export async function exportResults(
     fgColor: { argb: "FF285039" },
   };
   header.alignment = { vertical: "middle" };
-  sheet.autoFilter = "A1:K1";
+  sheet.autoFilter = "A1:M1";
   sheet.getColumn(3).numFmt = "dd/mm/yyyy";
   sheet.getColumn(4).numFmt = "0.00";
   sheet.getColumn(8).numFmt = "dd/mm/yyyy hh:mm";
@@ -96,7 +100,9 @@ export async function exportResults(
       submitted,
       row.student_code ?? "",
       row.exit_count,
-      row.exit_count >= 3 ? "Tự nộp sau 3 lần rời trang · Cần xem xét" : "",
+      exitWarning(row),
+      row.paper_number ? String(row.paper_number).padStart(3, "0") : "",
+      safeText(row.join_code ?? ""),
     ]);
   }
   return new Response(new Uint8Array(await book.xlsx.writeBuffer()), {

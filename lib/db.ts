@@ -1,5 +1,4 @@
 import postgres from "postgres";
-import { localDB } from "./demo.mjs";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
@@ -11,7 +10,8 @@ export const demo =
   (env.DEMO_MODE === "true" ||
     (env.NODE_ENV === "development" && env.DEMO_MODE !== "false"));
 const testing = env.LOCAL_TEST_DB === "memory";
-function openLocal() {
+async function openLocal() {
+  const { localDB } = await import("./demo.mjs");
   if (testing) {
     if (!env.TEST_ADMIN_PASSWORD || !env.TEST_STUDENT_PASSWORD)
       throw Error("Missing test configuration");
@@ -23,7 +23,8 @@ function openLocal() {
   return localDB(undefined);
 }
 const cache = globalThis as typeof globalThis & {
-  localDb?: ReturnType<typeof localDB>;
+  localDb?: ReturnType<typeof openLocal>;
+  choicesReady?: Promise<void>;
   sqlClient?: ReturnType<typeof postgres>;
 };
 export type Query = (
@@ -33,6 +34,10 @@ export type Query = (
 export async function transaction<T>(fn: (q: Query) => Promise<T>): Promise<T> {
   if (demo) {
     const db = await (cache.localDb ??= openLocal());
+    // Hot reload can reuse a database opened before the editor was added.
+    await (cache.choicesReady ??= import("./demo.mjs").then(
+      ({ ensureExamBuilder }) => ensureExamBuilder(db),
+    ));
     return db.transaction((tx) =>
       fn(async (s, p) => (await tx.query<postgres.Row>(s, p)).rows),
     );

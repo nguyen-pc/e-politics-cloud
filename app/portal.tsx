@@ -1,4 +1,5 @@
 "use client";
+import { ExamReview } from "./exam-preview";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   BookOpen,
@@ -42,9 +43,11 @@ import Runner from "./runner";
 import HeaderMenus from "./header-menus";
 import PracticeHistory from "./practice-history";
 import Practice from "./practice";
-import Admin from "./admin";
-import ResultReport from "./result-report";
-import { resultLabel } from "@/lib/report";
+import { exitWarning, resultLabel } from "@/lib/report";
+import dynamic from "next/dynamic";
+const Admin = dynamic(() => import("./admin"));
+const ResultReport = dynamic(() => import("./result-report"));
+const ExamEditor = dynamic(() => import("./exam-editor"));
 const studentNav = [
   ["/", "Tổng quan", LayoutDashboard],
   ["/practice", "Ôn luyện", BookOpen],
@@ -84,9 +87,16 @@ export default function Portal() {
       if (event.persisted) location.reload();
     }
     window.addEventListener("pageshow", refreshOnRestore);
-    api("state")
+    const params = new URLSearchParams(location.search);
+    const path = location.pathname;
+    const editor =
+      path === "/admin/exams" && (params.get("clone") || params.get("edit"));
+    const view = editor ? "/admin/editor" : path;
+    if (editor) void import("./exam-editor");
+    else if (path === "/admin/results") void import("./result-report");
+    else if (path.startsWith("/admin/")) void import("./admin");
+    api("state?view=" + encodeURIComponent(view))
       .then((data) => {
-        const path = location.pathname;
         if (data.user) {
           const admin = data.user.role === "admin";
           if (path === "/login" || admin !== path.startsWith("/admin")) {
@@ -250,31 +260,26 @@ export default function Portal() {
   const title =
     nav.find(([href]) => href === page)?.[1] ??
     (page.startsWith("/exam/") ? "Làm bài kiểm tra" : "Chi tiết kết quả");
-  const done = s.history.filter((a) => a.status !== "in_progress"),
-    graded = done.filter((a) => a.score !== null);
-  const avg = graded.length
-    ? score(graded.reduce((v, a) => v + a.score!, 0) / graded.length)
-    : "—";
-  const pass = graded.length
-    ? Math.round(
-        (100 * graded.filter((a) => a.score! >= a.passing_score).length) /
-          graded.length,
-      ) + "%"
+  const done = s.history.filter((a) => a.status !== "in_progress");
+  const summary = s.summary;
+  const avg = summary?.average == null ? "—" : score(summary.average);
+  const pass = summary?.graded
+    ? Math.round((100 * summary.passed) / summary.graded) + "%"
     : "—";
   const stats = admin
     ? ([
-        ["Tài khoản", s.users.length, Users],
-        ["Câu hỏi", s.questions.length, LibraryBig],
-        ["Bài kiểm tra", s.exams.length, ClipboardList],
+        ["Tài khoản", summary?.users ?? 0, Users],
+        ["Câu hỏi", summary?.questions ?? 0, LibraryBig],
+        ["Bài kiểm tra", summary?.exams ?? 0, ClipboardList],
         ["Điểm trung bình", avg, Target],
       ] as const)
     : ([
-        ["Bài đã hoàn thành", done.length, ClipboardList],
+        ["Bài đã hoàn thành", summary?.completed ?? 0, ClipboardList],
         ["Điểm trung bình", avg, Target],
         ["Tỷ lệ đạt", pass, CircleCheckBig],
         [
           "Điểm cao nhất",
-          graded.length ? score(Math.max(...graded.map((a) => a.score!))) : "—",
+          summary?.highest == null ? "—" : score(summary.highest),
           Trophy,
         ],
       ] as const);
@@ -295,6 +300,8 @@ export default function Portal() {
     </div>
   );
   const first = s.user.display_name.split(" ").slice(-2);
+  const params = new URLSearchParams(location.search);
+  const source = params.get("clone") || params.get("edit");
   const result = s.history.find((a) => page === "/results/" + a.id);
   const pending = s.history.find((a) => a.status === "in_progress");
   let body: ReactNode = (
@@ -336,14 +343,11 @@ export default function Portal() {
               <b>Tỷ lệ đạt {pass}</b>
             </div>
             {["0 – < 5", "5 – < 7", "7 – < 9", "9 – 10"].map((v, i) => {
-              const n = graded.filter(
-                (a) =>
-                  a.score! >= [0, 5, 7, 9][i] && a.score! < [5, 7, 9, 11][i],
-              ).length;
+              const n = summary?.bands[i] ?? 0;
               return (
                 <div className="bar" key={v}>
                   {v}
-                  <progress max={graded.length || 1} value={n} />
+                  <progress max={summary?.graded || 1} value={n} />
                   {n}
                 </div>
               );
@@ -368,7 +372,9 @@ export default function Portal() {
       </>
     );
   else if (admin && page === "/admin/results")
-    body = <ResultReport data={s.history} />;
+    body = <ResultReport data={s.history} exams={s.exams} />;
+  else if (admin && page === "/admin/exams" && source)
+    body = <ExamEditor s={s} source={source} clone={params.has("clone")} />;
   else if (admin && nav.some(([href]) => page === href))
     body = <Admin s={s} page={page.split("/")[2]} />;
   else if (!admin) {
@@ -392,10 +398,12 @@ export default function Portal() {
         <div className="panel center compact">
           <Trophy size={52} color="#bc8d22" />
           <h2>{result.title}</h2>
-          {result.exit_count >= 3 && (
+          {result.paper_number && (
+            <p>Mã đề {String(result.paper_number).padStart(3, "0")}</p>
+          )}
+          {exitWarning(result) && (
             <p className="exam-warning" role="alert">
-              Bài thi đã tự nộp sau 3 lần rời màn hình. Hệ thống đã gửi cảnh báo
-              để quản trị viên xem xét.
+              {exitWarning(result)}
             </p>
           )}
           {result.status === "in_progress" ? (
@@ -413,6 +421,7 @@ export default function Portal() {
               </b>
             </>
           )}
+          {result.can_review && <ExamReview id={result.id} />}
           <a href="/history">Xem lịch sử</a>
         </div>
       );
@@ -516,6 +525,9 @@ function Results({ data, admin = false }: { data: Result[]; admin?: boolean }) {
             <tr key={a.id}>
               <td>
                 {admin ? a.title : <a href={"/results/" + a.id}>{a.title}</a>}
+                {a.paper_number && (
+                  <small>Mã đề {String(a.paper_number).padStart(3, "0")}</small>
+                )}
               </td>
               {admin && <td>{a.display_name}</td>}
               <td>{date(a.started_at)}</td>
@@ -590,6 +602,11 @@ function Join({ demo }: { demo: boolean }) {
       {exam ? (
         <>
           <p>
+            {exam.description && (
+              <span className="block whitespace-pre-wrap">
+                {exam.description}
+              </span>
+            )}
             {exam.question_count} câu hỏi · {exam.duration_minutes} phút · Điểm
             đạt {exam.passing_score}/10
           </p>
@@ -600,10 +617,14 @@ function Join({ demo }: { demo: boolean }) {
           <p className="exam-warning">
             <b>Quy định khi thi</b>
             <br />
-            Trang thi ghi nhận khi bạn chuyển tab, thu nhỏ cửa sổ hoặc rời
-            trang, kể cả tải lại. Lần thứ 3, hệ thống tự nộp các đáp án đã lưu
-            và cảnh báo quản trị viên. Chỉ số lần rời trang được hiển thị trong
-            báo cáo.
+            {exam.exit_limit === null
+              ? "Bài này không ghi nhận việc chuyển tab."
+              : "Chuyển tab, thu nhỏ, tải lại hoặc rời trang sẽ được ghi nhận. Từ lần thứ " +
+                (exam.exit_limit + 1) +
+                ", hệ thống " +
+                (exam.auto_submit
+                  ? "tự nộp các đáp án đã lưu và cảnh báo quản trị viên."
+                  : "cảnh báo quản trị viên.")}
           </p>
         </>
       ) : (

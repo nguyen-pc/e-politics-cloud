@@ -97,10 +97,11 @@ export default function Guide({
                 Lọc kết quả
               </h3>
               <p>
-                Nhập tên bài kiểm tra hoặc học viên, có thể gõ không dấu. Chọn
-                khoảng ngày làm, khoảng điểm hoặc kết quả. Các bộ lọc được áp
-                dụng cùng lúc.
+                Bấm ô <b>Bài kiểm tra</b> để chọn một đề theo tên và mã tham
+                gia. Gõ tên không dấu hoặc mã để tìm nhanh. Nếu chỉ gõ mà chưa
+                chọn, bảng hiển thị tất cả đề khớp từ khóa.
               </p>
+              <p>Có thể lọc thêm theo học viên, ngày làm, điểm và kết quả.</p>
               <p>
                 Ngày làm tính theo giờ Việt Nam. Khoảng ngày và điểm bao gồm cả
                 hai đầu. Bài chưa có điểm sẽ được bỏ qua khi lọc điểm.
@@ -124,9 +125,10 @@ export default function Guide({
                 Tạo từng câu hỏi
               </h3>
               <p>
-                Chọn <b>Thêm câu hỏi</b>, chọn danh mục và nhập nội dung. Điền 4
-                lựa chọn khác nhau, chọn đáp án đúng và bấm <b>Lưu</b>. Tích
-                “Chỉ dùng cho ôn luyện” nếu câu hỏi không dùng để thi.
+                Chọn <b>Thêm câu hỏi</b>, chọn danh mục và nhập nội dung. Bấm
+                <b> Thêm lựa chọn</b> hoặc dấu × để xóa một dòng. Giữ ít nhất
+                hai lựa chọn khác nhau, chọn một đáp án đúng và bấm <b>Lưu</b>.
+                Tích “Chỉ dùng cho ôn luyện” nếu câu hỏi không dùng để thi.
               </p>
               <h3>
                 <FileSpreadsheet />
@@ -139,7 +141,9 @@ export default function Guide({
                 </li>
                 <li>
                   Điền từ dòng 2 ở trang <b>Câu hỏi</b>. Chọn danh mục có sẵn,
-                  đáp án A–D và loại Ôn hoặc Thi.
+                  nhập liên tiếp từ A, B và để trống các lựa chọn cuối không
+                  dùng. Muốn thêm lựa chọn, chèn cột F, G… trước cột Đáp án.
+                  Nhập nhãn đúng và chọn loại Ôn hoặc Thi.
                 </li>
                 <li>
                   Chọn <b>Tải lên Excel</b>, kiểm tra từng dòng và sửa lỗi nếu

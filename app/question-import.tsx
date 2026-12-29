@@ -8,12 +8,19 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { api, Button } from "./ui";
-type Preview = { line: number; content: string; error: string };
+import type { Card } from "@/lib/exam-draft";
+type Preview = Partial<Pick<Card, "answers" | "key" | "explanation">> & {
+  line: number;
+  content: string;
+  error: string;
+};
 
 export default function ExcelImport({
+  onCards,
   hasCategories = true,
   resource = "questions",
 }: {
+  onCards?: (cards: Card[]) => void;
   hasCategories?: boolean;
   resource?: "questions" | "users" | "admins";
 }) {
@@ -64,10 +71,13 @@ export default function ExcelImport({
           reject(Error("Không đọc được tệp. Vui lòng chọn lại."));
         reader.readAsDataURL(file);
       });
-      const preview = await api(resource + "/import", {
-        data: encoded,
-        confirm: false,
-      });
+      const preview = await api(
+        onCards ? "editor/import" : resource + "/import",
+        {
+          data: encoded,
+          confirm: false,
+        },
+      );
       setData(encoded);
       setRows(preview.rows);
     } catch (e) {
@@ -78,6 +88,24 @@ export default function ExcelImport({
   }
   async function confirm() {
     if (!rows.length || invalid || busy || !data) return;
+    if (onCards) {
+      try {
+        onCards(
+          rows.map((r) => ({
+            id: crypto.randomUUID(),
+            source: "excel",
+            content: r.content,
+            answers: r.answers!,
+            key: r.key!,
+            explanation: r.explanation || "",
+          })),
+        );
+        close();
+      } catch (e) {
+        setError((e as Error).message);
+      }
+      return;
+    }
     setStage("saving");
     setError("");
     try {
@@ -98,6 +126,7 @@ export default function ExcelImport({
       <>
         <Button
           className="outlineBtn"
+          title={label}
           type="button"
           disabled={busy}
           onClick={() => ref.current?.click()}
@@ -113,13 +142,16 @@ export default function ExcelImport({
     <>
       <a
         className="primary outlineBtn"
+        title="Tải mẫu Excel"
         download
-        href={"/api/" + resource + "/template"}
+        href={
+          "/api/" + resource + "/template" + (onCards ? "?target=exam" : "")
+        }
       >
         <Download />
         Tải mẫu Excel
       </a>
-      {picker("Tải lên Excel", firstPicker)}
+      {picker(onCards ? "Nhập Excel" : "Tải lên Excel", firstPicker)}
       <dialog
         ref={modal}
         className="panel question-import"
@@ -154,6 +186,12 @@ export default function ExcelImport({
                 <FileSpreadsheet />
                 <b>{name}</b>
               </div>
+              {onCards && (
+                <p>
+                  Chỉ nhập dòng loại Thi vào đề này. Không bắt buộc danh mục và
+                  không tự thêm vào ngân hàng.
+                </p>
+              )}
               {!hasCategories && (
                 <p role="alert">
                   Chưa có danh mục.{" "}
@@ -223,7 +261,11 @@ export default function ExcelImport({
                     (resource === "admins" && !approved)
                   }
                 >
-                  {stage === "saving" ? "Đang nhập…" : "Xác nhận nhập"}
+                  {stage === "saving"
+                    ? "Đang nhập…"
+                    : onCards
+                      ? "Thêm vào đề"
+                      : "Xác nhận nhập"}
                 </Button>
               </div>
             </>

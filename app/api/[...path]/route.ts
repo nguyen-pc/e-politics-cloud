@@ -1,3 +1,4 @@
+import { pageState, report } from "@/lib/page-state";
 import { practiceHistory, savePractice } from "@/lib/practice-history";
 import {
   accountTemplate,
@@ -7,7 +8,7 @@ import {
 } from "@/lib/accounts";
 import { questionTemplate } from "@/lib/question-template";
 import { login, logout, limit, activeProfile, identity } from "@/lib/session";
-import { demo, transaction, type Query } from "@/lib/db";
+import { demo, transaction } from "@/lib/db";
 import { manage, fail } from "@/lib/manage";
 import { z } from "zod";
 import { exportResults } from "@/lib/report-export";
@@ -17,16 +18,6 @@ const json = (value: unknown, init?: ResponseInit) =>
     ...init,
     headers: { "Cache-Control": "private, no-store" },
   });
-async function report(q: Query, uid: string, isAdmin: boolean) {
-  await q(
-    "select quiz.finish(user_id,id,false) from quiz.attempts where status='in_progress' and expires_at<=now() and ($2 or user_id=$1) order by id",
-    [uid, isAdmin],
-  );
-  return q(
-    `select a.id,a.exam_id,e.title,p.display_name,p.student_code,cardinality(a.exit_events) as exit_count,a.status,a.started_at,a.submitted_at,e.question_count,e.passing_score,case when $2 or e.release_results then a.score::float end score,case when $2 or e.release_results then a.correct_count end correct_count from quiz.attempts a join quiz.exams e on e.id=a.exam_id join quiz.profiles p on p.id=a.user_id where $2 or user_id=$1 order by started_at desc`,
-    [uid, isAdmin],
-  );
-}
 async function handle(req: Request) {
   const provisioned: string[] = [];
   try {
@@ -60,9 +51,12 @@ async function handle(req: Request) {
       !/^attempts\/[a-f0-9-]{36}$/.test(op)
     )
       fail();
-    if (Number(req.headers.get("content-length")) > 800000) fail();
+    const maxBody = op === "editor/save" ? 4000000 : 800000;
+    if (Number(req.headers.get("content-length")) > maxBody)
+      fail("Dữ liệu quá lớn. Hãy giảm số câu hoặc độ dài nội dung.");
     const raw = await req.text();
-    if (raw.length > 800000) fail();
+    if (Buffer.byteLength(raw) > maxBody)
+      fail("Đề quá lớn. Hãy giảm số câu hoặc độ dài nội dung.");
     const b = z.record(z.string(), z.unknown()).parse(JSON.parse(raw || "{}"));
     if (
       !demo &&
@@ -96,25 +90,11 @@ async function handle(req: Request) {
       const uid = user.id;
       const isAdmin = user.role === "admin";
       if (op === "state") {
-        const history = await report(q, uid, isAdmin);
-        const categories = await q(
-          "select c.*,count(q.id)::int available from quiz.categories c left join quiz.questions q on q.category_id=c.id and q.practice_eligible and q.archived_at is null group by c.id order by c.created_at,c.name desc",
-        );
-        if (!isAdmin) return json({ user, demo, history, categories });
+        const view = url.searchParams.get("view") || "";
         return json({
           user,
           demo,
-          history,
-          categories,
-          questions: await q(
-            "select * from quiz.questions where archived_at is null order by created_at desc",
-          ),
-          users: await q(
-            "select p.id,p.display_name,p.status,p.role,p.student_code,u.email from quiz.profiles p join auth.users u on u.id=p.id order by p.created_at",
-          ),
-          exams: await q(
-            "select e.*,array(select question_id from quiz.exam_questions where exam_id=e.id) pool from quiz.exams e order by created_at desc",
-          ),
+          ...(await pageState(q, uid, isAdmin, view)),
         });
       }
       if (isAdmin) {
@@ -144,7 +124,10 @@ async function handle(req: Request) {
           const categories = await q(
             "select name from quiz.categories order by name",
           );
-          return questionTemplate(categories.map((c) => c.name));
+          return questionTemplate(
+            categories.map((c) => c.name),
+            url.searchParams.get("target") === "exam",
+          );
         }
         if (op === "reports/missed") {
           const ids = z.array(z.uuid()).parse(b.ids);
@@ -210,8 +193,14 @@ async function handle(req: Request) {
       }
       if (op === "feedback") {
         const [r] = await q(
-          "select correct_option_id=$2 correct,correct_option_id,explanation from quiz.questions where practice_eligible and id=$1",
-          [z.uuid().parse(b.id), z.enum(["A", "B", "C", "D"]).parse(b.choice)],
+          "select correct_option_id=$2 correct,correct_option_id,explanation from quiz.questions where practice_eligible and id=$1 and exists(select 1 from jsonb_array_elements(options) opt where opt->>'id'=$2)",
+          [
+            z.uuid().parse(b.id),
+            z
+              .string()
+              .regex(/^[A-Z]+$/)
+              .parse(b.choice),
+          ],
         );
         if (!r) fail();
         if (b.completion)
@@ -228,7 +217,7 @@ async function handle(req: Request) {
         z.string().trim().toUpperCase().min(4).max(20).parse(b.code);
       if (op === "exams/join") {
         const [e] = await q(
-          "select id,title,duration_minutes,question_count,end_at,passing_score from quiz.exams where join_code=$1 and status='published' and now()>=start_at and now()<end_at",
+          "select id,title,description,exit_limit,auto_submit,duration_minutes,question_count,end_at,passing_score from quiz.exams where join_code=$1 and status='published' and now()>=start_at and now()<end_at",
           [code()],
         );
         return json(e || fail("Mã không đúng hoặc ngoài thời gian thi.", 404));
@@ -243,6 +232,14 @@ async function handle(req: Request) {
       const [prefix, aid, act] = op.split("/");
       if (prefix !== "attempts") fail("Không có quyền", 403);
       z.uuid().parse(aid);
+      if (act === "review") {
+        return json(
+          await q(
+            "select x.position,x.question_snapshot,x.selected_option_id from quiz.attempt_questions x join quiz.attempts a on x.attempt_id=a.id join quiz.exams e on e.id=a.exam_id where a.id=$1 and a.user_id=$2 and a.status<>'in_progress' and e.show_answers and e.end_at<=now() order by x.position",
+            [aid, uid],
+          ),
+        );
+      }
       if (act === "exit") {
         if (req.method !== "POST") fail();
         const eventId = z.uuid().parse(b.eventId);
@@ -259,7 +256,11 @@ async function handle(req: Request) {
           uid,
           aid,
           z.uuid().parse(b.questionId),
-          z.enum(["A", "B", "C", "D"]).nullable().parse(b.optionId),
+          z
+            .string()
+            .regex(/^[A-Z]+$/)
+            .nullable()
+            .parse(b.optionId),
           z.boolean().parse(b.flagged),
         ]);
         return json(r.ok ? r : { error: "Bài thi đã đóng." }, {
@@ -268,7 +269,7 @@ async function handle(req: Request) {
       }
       await q("select quiz.finish($1,$2,$3)", [uid, aid, act === "submit"]);
       const [a] = await q(
-        "select a.id,title,expires_at,a.exit_events,cardinality(a.exit_events) exit_count,a.status,clock_timestamp() as server_time from quiz.attempts a join quiz.exams e on a.exam_id=e.id where a.id=$1 and user_id=$2",
+        "select a.id,title,e.exit_limit,e.auto_submit,a.paper_number,expires_at,a.exit_events,cardinality(a.exit_events) exit_count,a.status,clock_timestamp() as server_time from quiz.attempts a join quiz.exams e on a.exam_id=e.id where a.id=$1 and user_id=$2",
         [aid, uid],
       );
       if (!a) fail("Không tìm thấy bài thi", 404);

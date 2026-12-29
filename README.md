@@ -40,7 +40,7 @@ npm.cmd start -- -H 127.0.0.1
 
 ## Kết nối một dự án Supabase thử nghiệm mới
 
-1. Tắt đăng ký công khai trong Supabase Auth. Trong SQL Editor, chạy lần lượt các tệp trong `supabase/migrations` gồm `001.sql`, `002_sessions.sql`, `003_student_exam.sql` và `004_practice_history.sql`. Chỉ chạy những tệp chưa áp dụng. Cơ sở dữ liệu cục bộ tự áp dụng bản 003 và 004 khi mở lại. Tài khoản trên máy và tài khoản Supabase độc lập. Schema riêng quiz bật RLS và từ chối truy cập trực tiếp từ anon và authenticated. API máy chủ dùng kết nối có quyền chủ sở hữu schema, kiểm tra danh tính qua getUser và vai trò trong profiles. Không đưa schema quiz vào API công khai.
+1. Tắt đăng ký công khai trong Supabase Auth. Trong SQL Editor, chạy lần lượt các tệp trong `supabase/migrations` gồm `001.sql`, `002_sessions.sql`, `003_student_exam.sql`, `004_practice_history.sql`, `005_exam_builder.sql` và `006_flexible_choices.sql`. Chỉ chạy những tệp chưa áp dụng. Cơ sở dữ liệu cục bộ tự áp dụng các bản từ 003 đến 006 khi mở lại. Tài khoản trên máy và tài khoản Supabase độc lập. Schema riêng quiz bật RLS và từ chối truy cập trực tiếp từ anon và authenticated. API máy chủ dùng kết nối có quyền chủ sở hữu schema, kiểm tra danh tính qua getUser và vai trò trong profiles. Không đưa schema quiz vào API công khai.
 2. Sao chép .env.example thành .env.local. Đặt DEMO_MODE=false. Điền NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_SERVICE_ROLE_KEY, DATABASE_URL (chuỗi PostgreSQL hỗ trợ SSL, kết nối trực tiếp hoặc pooler), NEXT_PUBLIC_APP_URL (đúng origin, ví dụ http://127.0.0.1:3000, không có dấu / cuối). Chỉ giữ khóa service role và chuỗi kết nối trên máy chủ.
 3. Tự đặt ADMIN_PASSWORD và STUDENT_PASSWORD riêng, tối thiểu 12 ký tự. Chạy `npm.cmd run seed` một lần trên dự án trống. Script tạo admin@example.com, student@example.com, ba danh mục, câu hỏi mẫu và đề EPC2026. Xóa hai biến mật khẩu sau khi tạo. Khởi động lại web. Tạo học viên và đặt lại mật khẩu cần Supabase Auth.
 4. Khi được phép triển khai, nhập dự án Next.js vào Vercel, khai báo các biến kết nối ở bước 2 theo từng môi trường, dùng origin HTTPS chính xác. Không đưa .env.local hoặc mật khẩu seed vào Git. Kiểm tra lại đăng nhập và phân quyền với tài khoản giả lập trước khi chia sẻ. Chưa triển khai và chưa kiểm thử với Supabase thật.
@@ -81,7 +81,9 @@ Trong **Quản trị → Câu hỏi**, chọn **Tải mẫu Excel**. Tệp `mau-
 
 Chọn **Tải lên Excel** và xem số câu hợp lệ. Nếu có lỗi, sửa theo số dòng rồi bấm **Chọn tệp khác** để tải lại. Chỉ khi bấm **Xác nhận nhập** thì hệ thống mới ghi dữ liệu. Dòng trống được bỏ qua. Không dùng công thức.
 
-Tệp .xlsx, trang đầu, tối đa 500 KB và 200 dòng dữ liệu. Dòng 1 là tiêu đề. Thứ tự 9 cột là Danh mục, Câu hỏi, A, B, C, D, Đáp án, Giải thích, Loại. Tên danh mục phải có sẵn. Dùng chữ A–D ở cột đáp án và Ôn hoặc Thi ở cột loại. Sửa toàn bộ dòng lỗi rồi xác nhận nhập. Chỉnh sửa câu hỏi tạo phiên bản mới và lưu trữ bản cũ để giữ nguyên đề đã phát hành.
+Tệp .xlsx dùng trang đầu, tối đa 500 KB và 200 dòng dữ liệu. Dòng 1 gồm Danh mục, Câu hỏi, các lựa chọn A, B, C… rồi Đáp án, Giải thích, Loại. Nhập liên tiếp ít nhất hai lựa chọn khác nhau, bỏ trống các ô cuối không dùng. Nếu cần thêm, chèn cột trước Đáp án và đặt nhãn liên tiếp F, G… Z, AA, AB… Mẫu cũ A–D vẫn dùng được.
+
+Nhập nhãn của một lựa chọn đã điền vào cột Đáp án. Khi nhập vào ngân hàng, chọn danh mục có sẵn và loại Ôn hoặc Thi. Khi nhập trực tiếp vào đề, dùng loại Thi và có thể để trống danh mục. Sửa các dòng lỗi rồi xác nhận nhập. Chỉnh sửa câu hỏi tạo phiên bản mới và lưu trữ bản cũ để giữ nguyên đề đã phát hành.
 
 ## Kiểm tra
 

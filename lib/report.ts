@@ -1,8 +1,13 @@
 export type ReportRow = {
   id: string;
+  exam_id: string;
+  join_code?: string;
   title: string;
   display_name: string;
   student_code?: string;
+  paper_number?: number | null;
+  exit_limit?: number | null;
+  auto_submit?: boolean;
   exit_count: number;
   started_at: string | Date;
   submitted_at: string | Date | null;
@@ -14,6 +19,7 @@ export type ReportRow = {
 };
 export const emptyFilters = {
   exam: "",
+  examId: "",
   student: "",
   from: "",
   to: "",
@@ -41,7 +47,7 @@ export function resultLabel(row: ReportRow) {
   if (row.score === null) return "Chờ điểm";
   return row.score >= row.passing_score ? "Đạt" : "Chưa đạt";
 }
-function normalize(value: string) {
+export function normalize(value: string) {
   return value
     .trim()
     .toLowerCase()
@@ -68,7 +74,12 @@ export function filterRows<T extends ReportRow>(rows: T[], f: ReportFilters) {
   const exam = normalize(f.exam),
     student = normalize(f.student);
   return rows.filter((row) => {
-    if (exam && !normalize(row.title).includes(exam)) return false;
+    if (f.examId && row.exam_id !== f.examId) return false;
+    if (
+      exam &&
+      !normalize(row.title + " " + (row.join_code ?? "")).includes(exam)
+    )
+      return false;
     if (
       student &&
       !normalize(row.display_name + " " + (row.student_code ?? "")).includes(
@@ -87,4 +98,16 @@ export function filterRows<T extends ReportRow>(rows: T[], f: ReportFilters) {
       return false;
     return true;
   });
+}
+
+export function exitWarning(row: {
+  exit_count: number;
+  exit_limit?: number | null;
+  auto_submit?: boolean;
+}) {
+  const limit = row.exit_limit === undefined ? 2 : row.exit_limit;
+  if (limit === null || row.exit_count <= limit) return "";
+  return row.auto_submit === false
+    ? "Vượt giới hạn rời trang · Cần xem xét"
+    : "Tự nộp sau " + row.exit_count + " lần rời trang · Cần xem xét";
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 export function useExamExits(
   aid: string | undefined,
   initial: string[] | null,
+  threshold: number,
 ) {
   const [count, setCount] = useState(0);
   const [pending, setPending] = useState(false);
@@ -27,7 +28,7 @@ export function useExamExits(
     }
     function publish() {
       if (!active) return;
-      setCount(Math.min(3, known.size));
+      setCount(Math.min(threshold, known.size));
       setPending(queue.size > 0);
     }
     async function record(eventId: string) {
@@ -66,7 +67,7 @@ export function useExamExits(
       for (const id of queue) void record(id);
     }
     function leave() {
-      if (!active || left || known.size >= 3) return;
+      if (!active || left || known.size >= threshold) return;
       left = true;
       const id = crypto.randomUUID();
       known.add(id);
@@ -97,6 +98,6 @@ export function useExamExits(
       window.removeEventListener("pageshow", visibility);
       window.removeEventListener("online", retry);
     };
-  }, [aid, initial]);
+  }, [aid, initial, threshold]);
   return { count, pending };
 }

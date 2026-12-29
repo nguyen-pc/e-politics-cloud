@@ -1,3 +1,11 @@
+import { openDraft, saveDraft, validate } from "./exam-builder";
+import { draftSchema, normalize } from "./exam-draft";
+import {
+  choiceIndex,
+  choiceLabel,
+  duplicateChoices,
+  duplicateMessage,
+} from "./choices";
 import { hashPassword } from "./password.mjs";
 import { z } from "zod";
 import { demo, provisioning, type Query } from "./db";
@@ -6,29 +14,41 @@ import { readUpload, fail } from "./excel";
 export { fail } from "./excel";
 const text = z.string().trim().min(1).max(2000),
   uuid = z.uuid();
-const question = z.object({
-  category_id: uuid,
-  content: text,
-  answers: z
-    .array(text)
-    .length(4)
-    .refine((a) => new Set(a).size === 4),
-  key: z.enum(["A", "B", "C", "D"]),
-  explanation: z.string().max(2000),
-  practice: z.boolean(),
-});
+const questionBody = z
+  .object({
+    content: text,
+    answers: z
+      .array(text)
+      .min(2)
+      .superRefine((answers, ctx) => {
+        for (const group of duplicateChoices(answers))
+          ctx.addIssue({
+            code: "custom",
+            path: [group[1]],
+            message: duplicateMessage(group),
+          });
+      }),
+    key: z.string().regex(/^[A-Z]+$/),
+    explanation: z.string().max(2000),
+    practice: z.boolean(),
+  })
+  .refine((item) => choiceIndex(item.key) < item.answers.length);
+const question = questionBody.safeExtend({ category_id: uuid });
 async function insert(q: Query, b: z.infer<typeof question>) {
-  await q(
-    "insert into quiz.questions(category_id,content,options,correct_option_id,explanation,practice_eligible) values($1,$2,$3,$4,$5,$6)",
+  const [row] = await q(
+    "insert into quiz.questions(category_id,content,options,correct_option_id,explanation,practice_eligible) values($1,$2,$3,$4,$5,$6) returning *",
     [
       b.category_id,
       b.content,
-      JSON.stringify(b.answers.map((text, i) => ({ id: "ABCD"[i], text }))),
+      JSON.stringify(
+        b.answers.map((text, i) => ({ id: choiceLabel(i), text })),
+      ),
       b.key,
       b.explanation,
       b.practice,
     ],
   );
+  return row;
 }
 export async function manage(
   q: Query,
@@ -37,6 +57,30 @@ export async function manage(
   uid: string,
 ) {
   const id = b.id ? uuid.parse(b.id) : null;
+  if (op === "editor/open") return openDraft(q, id);
+  if (op === "editor/save") return saveDraft(q, b);
+  if (op === "editor/bank") {
+    const name = b.name ? text.parse(b.name) : null;
+    const [category] = name
+      ? await q("insert into quiz.categories(name) values($1) returning *", [
+          name,
+        ])
+      : await q("select * from quiz.categories where id=$1", [
+          uuid.parse(b.category_id),
+        ]);
+    if (!category) fail("Chọn danh mục hợp lệ.");
+    const input = question.parse({ ...b, category_id: category.id });
+    if (
+      (
+        await q(
+          "select id from quiz.questions where category_id=$1 and archived_at is null and lower(trim(content))=lower(trim($2))",
+          [category.id, input.content],
+        )
+      ).length
+    )
+      fail("Danh mục đã có câu hỏi này.");
+    return { category, question: await insert(q, input) };
+  }
   if (op === "category") {
     const p = [text.parse(b.name), z.string().max(500).parse(b.description)];
     await q(
@@ -50,50 +94,104 @@ export async function manage(
   else if (op === "archive" || op === "question") {
     if (id)
       await q("update quiz.questions set archived_at=now() where id=$1", [id]);
-    if (op === "question") await insert(q, question.parse(b));
-  } else if (op === "questions/import") {
+    if (op === "question") {
+      const parsed = question.safeParse(b);
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0];
+        const [field, index] = issue.path;
+        if (field === "category_id") fail("Hãy chọn một danh mục hợp lệ.");
+        if (field === "content")
+          fail("Nội dung câu hỏi cần từ 1 đến 2.000 ký tự.");
+        if (field === "explanation")
+          fail("Giải thích không được vượt quá 2.000 ký tự.");
+        if (field === "answers") {
+          if (issue.code === "custom") fail(issue.message);
+          if (typeof index === "number")
+            fail(
+              "Lựa chọn " + choiceLabel(index) + " cần từ 1 đến 2.000 ký tự.",
+            );
+          fail("Cần ít nhất 2 lựa chọn.");
+        }
+        fail("Hãy đánh dấu một đáp án đúng trong các lựa chọn.");
+      }
+      await insert(q, parsed.data);
+    }
+  } else if (op === "questions/import" || op === "editor/import") {
+    const direct = op === "editor/import";
     const sheet = await readUpload(b.data);
-    if (
-      !sheet ||
-      sheet.rowCount < 2 ||
-      sheet.rowCount > 201 ||
-      sheet.columnCount > 9
+    if (!sheet || sheet.rowCount < 2 || sheet.rowCount > 201)
+      fail("Cần 1–200 dòng câu hỏi.");
+    const header = sheet.getRow(1);
+    let options = 0;
+    while (
+      options + 3 <= sheet.columnCount &&
+      header
+        .getCell(options + 3)
+        .text.trim()
+        .toUpperCase() === choiceLabel(options)
     )
-      fail("Cần 1–200 dòng và 9 cột.");
+      options++;
+    const columns = options + 5;
+    if (
+      options < 2 ||
+      sheet.columnCount !== columns ||
+      ["Đáp án", "Giải thích", "Loại"].some(
+        (name, i) =>
+          normalize(header.getCell(options + 3 + i).text) !== normalize(name),
+      )
+    )
+      fail(
+        "Giữ các cột lựa chọn liên tiếp A, B, C… trước cột Đáp án của mẫu Excel.",
+      );
     const cats = await q("select id,name from quiz.categories"),
       rows = [];
     for (let i = 2; i <= sheet.rowCount; i++) {
       const row = sheet.getRow(i);
       let formula = false;
-      const values = Array.from({ length: 9 }, (_, k) => {
+      const values = Array.from({ length: columns }, (_, k) => {
         const cell = row.getCell(k + 1);
         if (cell.formula) formula = true;
         return cell.text.trim();
       });
       if (!formula && values.every((v) => !v)) continue;
-      const [name, content, a, c, d, e, key, exp, mode] = values;
+      const [name, content] = values;
+      const [key, exp, mode] = values.slice(-3);
+      const answers = values.slice(2, -3);
+      while (answers.length && !answers[answers.length - 1]) answers.pop();
       const category_id = cats.find((x) => x.name === name)?.id;
-      const item = question.safeParse({
-        category_id,
+      const item = questionBody.safeParse({
         content,
-        answers: [a, c, d, e],
-        key,
+        answers,
+        key: key.toUpperCase(),
         explanation: exp,
         practice: mode === "Ôn",
       });
       const error = formula
         ? "Chỉ nhập văn bản, không dùng công thức"
-        : !category_id
-          ? "Không tìm thấy danh mục"
-          : !item.success
-            ? "Kiểm tra câu hỏi, 4 lựa chọn khác nhau và đáp án A–D"
-            : !["Ôn", "Thi"].includes(mode)
-              ? "Loại phải là Ôn hoặc Thi"
-              : "";
-      rows.push({ line: i, content, error });
-      if (b.confirm === true) {
+        : direct && mode !== "Thi"
+          ? "Chỉ nhập dòng có loại Thi"
+          : !direct && !category_id
+            ? "Không tìm thấy danh mục"
+            : !item.success
+              ? "Nhập câu hỏi, ít nhất 2 lựa chọn khác nhau liền nhau từ A và chọn đáp án có nội dung."
+              : !["Ôn", "Thi"].includes(mode)
+                ? "Loại phải là Ôn hoặc Thi"
+                : "";
+      rows.push({
+        line: i,
+        content,
+        error,
+        ...(direct && item.success
+          ? {
+              answers: item.data.answers,
+              key: item.data.key,
+              explanation: item.data.explanation,
+            }
+          : {}),
+      });
+      if (!direct && b.confirm === true) {
         if (error || !item.success) fail("Dòng " + i + " không hợp lệ");
-        await insert(q, item.data);
+        await insert(q, { ...item.data, category_id: uuid.parse(category_id) });
       }
     }
     if (!rows.length)
@@ -143,6 +241,17 @@ export async function manage(
       [e.id, JSON.stringify(v.pool)],
     );
   } else if (op === "publish") {
+    const [draft] = await q(
+      "select editor,revision from quiz.exams where id=$1 and status='draft' for update",
+      [id],
+    );
+    if (draft?.editor) {
+      if (b.revision !== draft.revision)
+        fail("Bản nháp đã thay đổi. Hãy tải lại trang.", 409);
+      validate(draftSchema.parse(draft.editor));
+      await q("update quiz.exams set status='published' where id=$1", [id]);
+      return { ok: true };
+    }
     if (
       !(
         await q(

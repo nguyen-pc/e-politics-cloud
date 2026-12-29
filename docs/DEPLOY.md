@@ -2,10 +2,24 @@
 
 Mục tiêu của lần triển khai đầu là kiểm tra trên HTTPS với dữ liệu giả lập. Dữ liệu PGlite trên máy không tự đồng bộ lên Supabase. Không đưa thư mục .local, tài khoản thật, tài liệu nội bộ hay tệp chứa khóa lên GitHub.
 
+## Cập nhật hệ thống đang chạy bản 004
+
+1. Chọn đúng dự án Supabase và sao lưu cơ sở dữ liệu. Chọn thời điểm không có kỳ thi đang diễn ra. Giữ lại bản Vercel hiện tại để có thể quay lại.
+2. Trong SQL Editor, kiểm tra cấu trúc bằng truy vấn dưới đây. Nếu đã có bảng lịch sử nhưng hai hàm còn thiếu, chạy [005](../supabase/migrations/005_exam_builder.sql) rồi [006](../supabase/migrations/006_flexible_choices.sql). Dừng nếu có lỗi. Không chạy lại các tệp đã áp dụng, tạo lại quản trị viên hoặc nạp dữ liệu mẫu.
+3. Chạy lại truy vấn. Cả ba cột phải có giá trị trước khi phát hành ứng dụng. Bản 005 bổ sung trình soạn đề và mã đề. Bản 006 hỗ trợ số lựa chọn linh hoạt.
+
+~~~sql
+select to_regclass('quiz.practice_history') as history_table,
+       to_regprocedure('quiz.begin_legacy_exam(uuid,uuid)') as legacy_exam,
+       to_regprocedure('quiz.choice_label(integer)') as choice_label;
+~~~
+
+4. Kiểm tra cấu hình Production ở mục 2 và dự án được liên kết. Với dự án chưa kết nối Git, khi được phép phát hành, chạy `vercel --prod` tại thư mục gốc của commit đã kiểm tra. Cấu hình `vercel.json` chọn vùng Singapore (sin1). Kiểm tra phiên bản Node.js thực tế trong nhật ký build và thực hiện mục 3.
+
 ## 1. Chuẩn bị Supabase
 
 1. Tạo dự án riêng, lưu mật khẩu cơ sở dữ liệu trong trình quản lý mật khẩu và tắt tự đăng ký công khai trong Auth. Giữ đăng nhập email và mật khẩu.
-2. Trong SQL Editor, chạy theo thứ tự [001](../supabase/migrations/001.sql), [002](../supabase/migrations/002_sessions.sql), [003](../supabase/migrations/003_student_exam.sql) và [004](../supabase/migrations/004_practice_history.sql). Chỉ chạy các bản chưa áp dụng. Không đưa schema quiz vào danh sách schema công khai.
+2. Trong SQL Editor, chạy theo thứ tự [001](../supabase/migrations/001.sql), [002](../supabase/migrations/002_sessions.sql), [003](../supabase/migrations/003_student_exam.sql), [004](../supabase/migrations/004_practice_history.sql), [005](../supabase/migrations/005_exam_builder.sql) và [006](../supabase/migrations/006_flexible_choices.sql). Chỉ chạy các bản chưa áp dụng. Không đưa schema quiz vào danh sách schema công khai.
 3. Tạo một người dùng quản trị đã xác nhận email trong Authentication → Users. Sao chép UUID của người dùng.
 4. Mở [bootstrap-admin.sql](../supabase/bootstrap-admin.sql) trong SQL Editor. Chỉ thay UUID toàn số 0 và tên mẫu ở hai dòng khai báo biến trong bản sao trên SQL Editor. Giữ các điều kiện kiểm tra bên dưới. Chạy một lần khi bảng hồ sơ còn trống. Không commit thông tin cá nhân. Không chạy npm run seed trên cơ sở dữ liệu vận hành vì lệnh đó tạo tài khoản và bài thi mẫu.
 5. Dùng ứng dụng để tạo các tài khoản tiếp theo. Không cấp quyền quản trị bằng thông tin người dùng tự nhập.

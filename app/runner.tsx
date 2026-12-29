@@ -1,4 +1,5 @@
 import { useExamExits } from "./use-exam-exits";
+import { choiceLabel } from "@/lib/choices";
 import { ConfirmDialog } from "./confirm-dialog";
 import { useEffect, useRef, useState } from "react";
 import { Flag, Clock3, ChevronLeft, ChevronRight } from "lucide-react";
@@ -17,7 +18,13 @@ export default function Runner({
   config?: { ids: string[]; count: number };
 }) {
   const [priorExits, loadExits] = useState<string[] | null>(null);
-  const exits = useExamExits(aid, priorExits);
+  const [policy, configure] = useState({
+    threshold: 3,
+    auto: true,
+    enabled: true,
+  });
+  const { threshold, auto, enabled } = policy;
+  const exits = useExamExits(enabled ? aid : undefined, priorExits, threshold);
   const [confirming, ask] = useState(false);
   const [qs, set] = useState<Question[]>([]),
     [i, go] = useState(0),
@@ -67,7 +74,17 @@ export default function Runner({
         location.replace("/results/" + aid);
         return;
       }
-      name(data.title);
+      name(
+        data.title +
+          (data.paper_number
+            ? " · Mã đề " + String(data.paper_number).padStart(3, "0")
+            : ""),
+      );
+      configure({
+        threshold: data.exit_limit + 1,
+        enabled: data.exit_limit !== null,
+        auto: data.auto_submit,
+      });
       loadExits(data.exit_events);
       queue.current = JSON.parse(localStorage.getItem(key) || "[]");
       for (const item of queue.current) {
@@ -187,10 +204,10 @@ export default function Runner({
         )}
       </div>
     );
-  if (aid && exits.count >= 3)
+  if (aid && enabled && auto && exits.count >= threshold)
     return (
       <section className="panel stack" role="alert">
-        <h2>Đã rời màn hình 3 lần</h2>
+        <h2>Đã rời màn hình {threshold} lần</h2>
         <p>
           Đang gửi yêu cầu tự nộp bài. Nếu mất mạng, hãy giữ trang mở để hệ
           thống kết nối lại.
@@ -242,17 +259,23 @@ export default function Runner({
           </p>
           <span aria-live="polite">{status}</span>
         </div>
-        {aid && (
+        {aid && enabled && (
           <p
             role="status"
             className={exits.count ? "exam-warning" : "exam-notice"}
           >
             {exits.count
-              ? "Cảnh báo · Đã rời màn hình " + exits.count + "/3 lần. "
+              ? "Cảnh báo · Đã rời màn hình " +
+                exits.count +
+                " / " +
+                threshold +
+                " lần. "
               : ""}
-            {exits.count === 2
-              ? "Rời trang thêm một lần sẽ tự nộp bài."
-              : "Bài thi tự nộp khi rời màn hình lần thứ 3."}
+            {!auto
+              ? "Chỉ ghi nhận số lần rời trang đến ngưỡng cảnh báo."
+              : exits.count === threshold - 1
+                ? "Rời trang thêm một lần sẽ tự nộp bài."
+                : "Bài thi tự nộp khi rời màn hình lần thứ " + threshold + "."}
             {exits.pending ? " Đang đồng bộ…" : ""}
           </p>
         )}
@@ -289,7 +312,7 @@ export default function Runner({
                 checked={q.selected_option_id === o.id}
                 onChange={() => select(o.id, !!q.flagged)}
               />
-              {"ABCD"[j]}. {o.text}
+              {choiceLabel(j)}. {o.text}
             </label>
           ))}
           {f && (

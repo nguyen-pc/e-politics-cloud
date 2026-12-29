@@ -4,11 +4,12 @@ import {
   CalendarDays,
   ChevronDown,
   FileSpreadsheet,
-  Filter,
+  ClipboardList,
   RotateCcw,
   Search,
 } from "lucide-react";
 import {
+  exitWarning,
   dateLabel,
   reportDay,
   resultLabel,
@@ -16,13 +17,21 @@ import {
   filterError,
   emptyFilters,
   outcomes,
+  normalize,
   type ReportFilters,
 } from "@/lib/report";
 import Guide from "./question-guide";
-import { Button, score, type Result } from "./ui";
+import { Button, score, type Exam, type Result } from "./ui";
+import ReportExamPicker from "./report-exam-picker";
 import "./result-report.css";
 
-export default function ResultReport({ data }: { data: Result[] }) {
+export default function ResultReport({
+  data,
+  exams,
+}: {
+  data: Result[];
+  exams: Exam[];
+}) {
   const [filters, setFilters] = useState(emptyFilters);
   const [showDates, show] = useState(false),
     [busy, lock] = useState(false),
@@ -64,6 +73,11 @@ export default function ResultReport({ data }: { data: Result[] }) {
   const active = Object.values(filters).some(Boolean);
   const invalid = filterError(filters);
   const matched = invalid ? [] : filterRows(data, filters);
+  const selected = exams.find((e) => e.id === filters.examId);
+  const passed = matched.filter((row) => resultLabel(row) === "Đạt").length;
+  const failed = matched.filter(
+    (row) => resultLabel(row) === "Chưa đạt",
+  ).length;
   const { from, to } = filters;
   const range =
     from && to
@@ -96,7 +110,14 @@ export default function ResultReport({ data }: { data: Result[] }) {
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement("a");
       link.href = url;
-      link.download = "ket-qua.xlsx";
+      const slug =
+        selected &&
+        normalize(selected.title + "-" + selected.join_code)
+          .replace(/[^a-z0-9]+/g, "-")
+          .slice(0, 80);
+      link.download = slug
+        ? "ket-qua-" + slug + "-" + reportDay(new Date()) + ".xlsx"
+        : "ket-qua.xlsx";
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
     } catch {
@@ -108,12 +129,14 @@ export default function ResultReport({ data }: { data: Result[] }) {
   return (
     <section className="panel report-panel">
       <div className="report-tools">
-        <div role="status">
-          <Filter />
-          <span>
-            <b>{matched.length}</b> / {data.length} kết quả
-          </span>
-        </div>
+        <ReportExamPicker
+          exams={exams}
+          data={data}
+          query={filters.exam}
+          examId={filters.examId}
+          disabled={busy}
+          change={update}
+        />
         <button
           type="button"
           className="report-reset"
@@ -127,122 +150,129 @@ export default function ResultReport({ data }: { data: Result[] }) {
           Xóa bộ lọc
         </button>
         <Guide results />
-        <Button disabled={!matched.length || busy} onClick={download}>
+        <Button
+          aria-label={busy ? "Đang xuất…" : "Xuất Excel"}
+          disabled={!matched.length || busy}
+          onClick={download}
+        >
           <FileSpreadsheet />
           {busy ? "Đang xuất…" : "Xuất Excel"}
+          {!busy && <span className="export-count">{matched.length} dòng</span>}
         </Button>
       </div>
       {(invalid || error) && <p role="alert">{invalid || error}</p>}
+      <div
+        className="report-filters"
+        role="group"
+        aria-label="Lọc kết quả chi tiết"
+      >
+        <label>
+          Học viên
+          <span className="report-text">
+            <Search />
+            <input
+              aria-label="Tìm học viên"
+              type="search"
+              maxLength={2000}
+              placeholder="Tên hoặc mã CSM"
+              {...field("student")}
+            />
+          </span>
+        </label>
+        <div>
+          Ngày làm
+          <div className="report-dates" ref={dates}>
+            <button
+              ref={dateButton}
+              aria-label={"Lọc ngày làm, " + range}
+              aria-expanded={showDates}
+              onClick={() => show(!showDates)}
+              disabled={busy}
+              title={range}
+            >
+              <CalendarDays />
+              <span>{range}</span>
+              <ChevronDown />
+            </button>
+            {showDates && (
+              <div
+                className="date-box"
+                role="group"
+                aria-label="Khoảng ngày làm"
+              >
+                <label>
+                  Từ ngày
+                  <input type="date" {...field("from")} />
+                </label>
+                <label>
+                  Đến ngày
+                  <input type="date" {...field("to")} />
+                </label>
+                <div className="row">
+                  <button onClick={() => update({ from: "", to: "" })}>
+                    Xóa ngày
+                  </button>
+                  <Button
+                    onClick={() => {
+                      show(false);
+                      dateButton.current?.focus();
+                    }}
+                  >
+                    Xong
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+        <div>
+          Điểm
+          <div className="report-marks">
+            <input
+              inputMode="decimal"
+              aria-label="Điểm tối thiểu"
+              placeholder="Từ"
+              maxLength={5}
+              {...field("min")}
+            />
+            <span>–</span>
+            <input
+              inputMode="decimal"
+              aria-label="Điểm tối đa"
+              placeholder="Đến"
+              maxLength={5}
+              {...field("max")}
+            />
+          </div>
+        </div>
+        <label>
+          Kết quả
+          <select aria-label="Lọc kết quả" {...field("outcome")}>
+            <option value="">Tất cả</option>
+            {outcomes.map((o) => (
+              <option key={o}>{o}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="report-summary" role="status">
+        <strong>
+          <ClipboardList size={18} /> {matched.length} / {data.length} kết quả
+        </strong>
+        <span>{passed} đạt</span>
+        <span>{failed} chưa đạt</span>
+        {matched.length > passed + failed && (
+          <span>{matched.length - passed - failed} chưa có điểm</span>
+        )}
+      </div>
       <table className="report-grid">
         <thead>
           <tr>
-            <th scope="col">
-              <label>
-                Bài kiểm tra
-                <span className="report-text">
-                  <Search />
-                  <input
-                    aria-label="Tìm bài kiểm tra"
-                    type="search"
-                    maxLength={2000}
-                    placeholder="Tên bài kiểm tra"
-                    {...field("exam")}
-                  />
-                </span>
-              </label>
-            </th>
-            <th scope="col">
-              <label>
-                Học viên
-                <span className="report-text">
-                  <Search />
-                  <input
-                    aria-label="Tìm học viên"
-                    type="search"
-                    maxLength={2000}
-                    placeholder="Tên hoặc mã CSM"
-                    {...field("student")}
-                  />
-                </span>
-              </label>
-            </th>
-            <th scope="col">
-              Ngày làm
-              <div className="report-dates" ref={dates}>
-                <button
-                  ref={dateButton}
-                  aria-label={"Lọc ngày làm, " + range}
-                  aria-expanded={showDates}
-                  onClick={() => show(!showDates)}
-                  disabled={busy}
-                  title={range}
-                >
-                  <CalendarDays />
-                  <span>{range}</span>
-                  <ChevronDown />
-                </button>
-                {showDates && (
-                  <div
-                    className="date-box"
-                    role="group"
-                    aria-label="Khoảng ngày làm"
-                  >
-                    <label>
-                      Từ ngày
-                      <input type="date" {...field("from")} />
-                    </label>
-                    <label>
-                      Đến ngày
-                      <input type="date" {...field("to")} />
-                    </label>
-                    <div className="row">
-                      <button onClick={() => update({ from: "", to: "" })}>
-                        Xóa ngày
-                      </button>
-                      <Button
-                        onClick={() => {
-                          show(false);
-                          dateButton.current?.focus();
-                        }}
-                      >
-                        Xong
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </th>
-            <th scope="col">
-              Điểm
-              <div className="report-marks">
-                <input
-                  inputMode="decimal"
-                  aria-label="Điểm tối thiểu"
-                  placeholder="Từ"
-                  maxLength={5}
-                  {...field("min")}
-                />
-                <span>–</span>
-                <input
-                  inputMode="decimal"
-                  aria-label="Điểm tối đa"
-                  placeholder="Đến"
-                  maxLength={5}
-                  {...field("max")}
-                />
-              </div>
-            </th>
-            <th scope="col">
-              <label>
-                Kết quả
-                <select aria-label="Lọc kết quả" {...field("outcome")}>
-                  <option value="">Tất cả</option>
-                  {outcomes.map((o) => (
-                    <option key={o}>{o}</option>
-                  ))}
-                </select>
-              </label>
-            </th>
+            <th scope="col">Bài kiểm tra</th>
+            <th scope="col">Học viên</th>
+            <th scope="col">Ngày làm</th>
+            <th scope="col">Điểm</th>
+            <th scope="col">Kết quả</th>
           </tr>
         </thead>
         <tbody>
@@ -250,16 +280,28 @@ export default function ResultReport({ data }: { data: Result[] }) {
             const label = resultLabel(row);
             return (
               <tr key={row.id}>
-                <td>{row.title}</td>
+                <td>
+                  {row.title}
+                  {(row.join_code || row.paper_number) && (
+                    <small>
+                      {[
+                        row.join_code,
+                        row.paper_number
+                          ? "Mã đề " + String(row.paper_number).padStart(3, "0")
+                          : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </small>
+                  )}
+                </td>
                 <td>
                   <span>{row.display_name}</span>
                   <small>{row.student_code}</small>
                   {row.exit_count > 0 && (
-                    <small
-                      className={row.exit_count >= 3 ? "exit-warning" : ""}
-                    >
-                      {row.exit_count >= 3
-                        ? "Cảnh báo nguy cơ gian lận · Tự nộp sau 3 lần rời trang. Cần xem xét."
+                    <small className={exitWarning(row) ? "exit-warning" : ""}>
+                      {exitWarning(row)
+                        ? "Cảnh báo nguy cơ gian lận · " + exitWarning(row)
                         : "Rời trang " + row.exit_count + " lần"}
                     </small>
                   )}
@@ -282,11 +324,20 @@ export default function ResultReport({ data }: { data: Result[] }) {
       </table>
       <ReportCharts rows={matched} />
       {!matched.length && !invalid && (
-        <p className="py-8 text-center">
-          {data.length
-            ? "Không có kết quả phù hợp. Hãy điều chỉnh hoặc xóa bộ lọc."
-            : "Chưa có bài kiểm tra."}
-        </p>
+        <div className="py-8 text-center">
+          <p>
+            {selected && !data.some((r) => r.exam_id === selected.id)
+              ? "Bài kiểm tra này chưa có lượt làm bài."
+              : data.length
+                ? "Không có kết quả phù hợp. Hãy điều chỉnh hoặc xóa bộ lọc."
+                : "Chưa có lượt làm bài."}
+          </p>
+          {active && (
+            <button onClick={() => update(emptyFilters)}>
+              Xem tất cả kết quả
+            </button>
+          )}
+        </div>
       )}
     </section>
   );

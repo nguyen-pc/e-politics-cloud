@@ -1,0 +1,84 @@
+.answer-fields {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  margin: 8px 0 0;
+}
+.answer-fields legend {
+  font-weight: 600;
+}
+.answer-row,
+.answer-row label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.answer-row {
+  margin: 9px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 5px 0 12px;
+}
+.answer-row label {
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+}
+.answer-row label input,
+.answer-row > input[type="text"] {
+  margin: 0;
+}
+.answer-row > input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 4px;
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.answer-row:focus-within {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px #33794718;
+}
+.answer-row.correct-answer {
+  background: #ecf7ee;
+  border-color: #91bd98;
+  color: #235438;
+}
+.answer-row > svg {
+  flex: none;
+}
+.answer-row button {
+  color: #738276;
+  width: 36px;
+  flex: none;
+}
+.answer-row button:not(:disabled):hover {
+  color: #a33025;
+}
+.answer-row button svg {
+  width: 17px;
+}
+.answer-fields .row {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+@media (max-width: 480px) {
+  .answer-row,
+  .answer-row label {
+    gap: 6px;
+  }
+  .answer-row {
+    padding-left: 8px;
+  }
+}
+
+.answer-row:has(input[aria-invalid="true"]) {
+  border-color: #bb422f;
+  background: #fff5f2;
+}
+.answer-fields [role="alert"] {
+  margin: 8px 0;
+  font-size: 14px;
+}

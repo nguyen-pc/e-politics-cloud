@@ -364,10 +364,13 @@ try {
   assert.equal(await table.count(), 2);
   await page.getByLabel("Điểm tối thiểu").fill("8,5");
   await page.getByLabel("Điểm tối đa").fill("10");
-  await page.getByLabel("Lọc kết quả").selectOption("Đạt");
+  await page.getByLabel("Lọc kết quả", { exact: true }).selectOption("Đạt");
   assert.equal(await table.count(), 1);
   const columns = await table.first().locator("td").allTextContents();
-  assert.equal(columns[0], "Văn hóa Việt Nam");
+  const examCell = table.first().locator("td").first();
+  const examTitle = await examCell.evaluate((el) => el.firstChild.textContent);
+  assert.equal(examTitle, "Văn hóa Việt Nam");
+  assert.equal(await examCell.locator("small").textContent(), "OLD2");
   const day = columns[2].split("/").reverse().join("-");
   await page.getByRole("button", { name: /Lọc ngày làm/ }).click();
   await page.getByLabel("Từ ngày").fill(day);
@@ -383,7 +386,8 @@ try {
   const resultSheet = resultBook.getWorksheet("Kết quả");
   assert.equal(resultSheet.rowCount, 2);
   const row = resultSheet.getRow(2);
-  assert.equal(row.getCell(1).value, columns[0]);
+  assert.equal(row.getCell(1).value, examTitle);
+  assert.equal(row.getCell(13).value, "OLD2");
   assert.equal(
     row.getCell(2).value,
     await table.first().locator("td:nth-child(2) span").textContent(),
@@ -392,7 +396,9 @@ try {
   assert.equal(row.getCell(3).value.toISOString().slice(0, 10), day);
   assert.equal(row.getCell(4).value, 10);
   assert.equal(row.getCell(5).value, columns[4]);
-  await page.getByLabel("Lọc kết quả").selectOption("Chưa đạt");
+  await page
+    .getByLabel("Lọc kết quả", { exact: true })
+    .selectOption("Chưa đạt");
   assert.equal(await table.count(), 0);
   assert(await exportButton.isDisabled());
   await click("Xóa bộ lọc");
@@ -751,94 +757,129 @@ try {
   console.log("QR exam selector, link, PNG download and mobile OK");
   await click("Thêm đề kiểm tra");
   const title = "Đề thử theo danh mục";
-  await page.fill("input[name=title]", title);
-  const groups = page.locator(".pool-group");
+  const titleInput = page.getByLabel("Tên bài kiểm tra", { exact: true });
+  await titleInput.fill(title);
+  const openBank = () =>
+    page.locator('button[title="Chọn từ ngân hàng"]').click();
+  await openBank();
+  const groups = page.locator(".ed-pool > details");
+  await groups.first().waitFor();
   assert.equal(await groups.count(), 3);
   const history = groups.filter({ hasText: "Lịch sử Việt Nam" });
   const law = groups.filter({ hasText: "Pháp luật đại cương" });
-  const picker = page.locator("dialog.category-picker");
-  const all = picker.getByRole("checkbox", { name: "Chọn tất cả" });
-  const individual = picker.locator(".picker-questions input");
-  await page.locator(".exam-pool").scrollIntoViewIfNeeded();
-  await history.hover();
-  await page.waitForTimeout(220);
-  assert.equal(
-    await history
-      .locator(".pool-arrow")
-      .evaluate((node) => getComputedStyle(node).opacity),
-    "1",
-  );
-  await page.screenshot({ path: ".demo/exam-groups.png" });
-  await history.locator(".pool-arrow").click();
-  await picker.waitFor();
+  const expand = async (group) => {
+    if (!(await group.evaluate((el) => el.open)))
+      await group.locator(":scope > summary").click();
+  };
+  await expand(history);
+  const all = history.locator(".ed-all input");
+  const individual = history.locator(".ed-bank-row input");
   assert.equal(await individual.count(), 3);
   await individual.first().check();
   assert(await all.evaluate((el) => el.indeterminate));
   await page.screenshot({ path: ".demo/exam-picker.png" });
   await all.check();
-  assert.equal(
-    await picker.locator(".picker-questions input:checked").count(),
-    3,
-  );
+  assert.equal(await history.locator(".ed-bank-row input:checked").count(), 3);
   await all.uncheck();
-  assert.equal(
-    await picker.locator(".picker-questions input:checked").count(),
-    0,
-  );
+  assert.equal(await history.locator(".ed-bank-row input:checked").count(), 0);
   await all.check();
-  await picker.getByText("Áp dụng").click();
-  await law.click();
-  await individual.first().check();
-  await picker.getByText("Áp dụng").click();
-  assert.equal(await page.locator("input[name=count]").inputValue(), "4");
-  await history.click();
-  await all.uncheck();
-  await picker.getByText("Hủy").click();
-  await history.click();
-  assert(await all.isChecked());
+  await expand(law);
+  await law.locator(".ed-bank-row input").first().check();
   await page.keyboard.press("Escape");
-  await picker.waitFor({ state: "detached" });
-  assert.equal(await page.locator("input[name=pool]").count(), 4);
-  await click("Lưu");
+  await groups.first().waitFor({ state: "detached" });
+  assert.equal(await page.locator(".ed-card").count(), 0);
+  await openBank();
+  await expand(history);
+  await all.check();
+  await expand(law);
+  await law.locator(".ed-bank-row input").first().check();
+  await page.locator(".ed-bank-bottom button").click();
+  const cards = page.locator(".ed-card");
+  assert.equal(await cards.count(), 4);
+  await click("Lưu nháp");
+  await page
+    .locator(".ed-inline")
+    .filter({ hasText: /Đã lưu lúc/ })
+    .waitFor();
+  await click("Danh sách đề");
   const item = page.locator(".item").filter({ hasText: title });
   await item.waitFor();
   const saved = (await adminState()).exams.find((x) => x.title === title);
-  assert.equal(saved.pool.length, 4);
+  const draftCards = async () =>
+    (await (await post("editor/open", { id: saved.id })).json()).editor.cards;
+  const stored = await draftCards();
+  assert.equal(stored.length, 4);
   assert.equal(saved.question_count, 4);
   assert(
-    saved.pool.every((id) =>
-      questions.find((q) => q.id === id && !q.practice_eligible),
+    stored.every((c) =>
+      questions.some((q) => q.id === c.bankId && !q.practice_eligible),
     ),
   );
   await page.setViewportSize({ width: 360, height: 800 });
   await item.getByRole("button", { name: "Sửa" }).click();
-  await law.click();
+  await openBank();
+  await expand(law);
   assert.equal(
-    await picker.locator(".picker-questions input:checked").count(),
+    await law.locator(".ed-bank-row input:disabled:checked").count(),
     1,
   );
   await page.screenshot({ path: ".demo/exam-picker-mobile.png" });
-  assert(await picker.evaluate((el) => el.scrollWidth <= el.clientWidth));
-  await picker.getByText("Áp dụng").click();
+  assert(
+    await page
+      .locator(".ed-pool")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  );
+  await law.locator(".ed-all input").check();
+  await page.locator(".ed-bank-bottom button").click();
+  assert.equal(await cards.count(), 5);
+  await click("Cài đặt");
   await page.selectOption("select[name=mode]", "random");
   await page.fill("input[name=count]", "2");
-  await law.click();
-  await all.check();
-  await picker.getByText("Áp dụng").click();
-  await page.screenshot({ path: ".demo/exam-groups-mobile.png" });
-  assert.equal(await page.locator("input[name=count]").inputValue(), "2");
-  await click("Lưu");
-  await page.locator("input[name=title]").waitFor({ state: "detached" });
+  await click("Danh sách đề");
   await item.waitFor();
-  const revised = (await adminState()).exams.find((x) => x.title === title);
-  assert.equal(revised.pool.length, 5);
+  assert.equal((await draftCards()).length, 5);
+  const revised = (await adminState()).exams.find((x) => x.id === saved.id);
   assert.equal(revised.question_count, 2);
   await item.getByRole("button", { name: "Nhân bản" }).click();
-  assert.equal(await page.locator("input[name=pool]").count(), 5);
-  await page.keyboard.press("Escape");
+  await titleInput.waitFor();
+  assert.equal(await titleInput.inputValue(), "Bản sao · " + title);
+  assert.equal(await cards.count(), 5);
   console.log(
     "Exam category selection, select all, cancel, edit, clone, random pool and mobile OK",
   );
+  const cloneTitle = "Bản sao · " + title;
+  for (const n of [2, 3, 5, 6]) {
+    await page.locator('.ed-tools button[title="Thêm câu hỏi"]').click();
+    const card = cards.last();
+    await card
+      .locator('textarea[aria-label^="Nội dung câu"]')
+      .fill("Câu thử " + n);
+    for (let i = 4; i > n; i--)
+      await card
+        .getByLabel("Xóa lựa chọn " + String.fromCharCode(64 + i))
+        .click();
+    for (let i = 4; i < n; i++) await card.getByText("Thêm lựa chọn").click();
+    const answers = card.locator('input[name="answers"]');
+    assert.equal(await answers.count(), n);
+    for (let i = 0; i < n; i++) await answers.nth(i).fill("Lựa chọn " + i);
+    await card.getByRole("radio").last().check();
+  }
+  await click("Danh sách đề");
+  await page.locator(".item").filter({ hasText: cloneTitle }).waitFor();
+  const copy = (await adminState()).exams.find((x) => x.title === cloneTitle);
+  const copied = (await (await post("editor/open", { id: copy.id })).json())
+    .editor;
+  assert.deepEqual(
+    copied.cards.slice(5).map((c) => [c.answers.length, c.key]),
+    [
+      [2, "B"],
+      [3, "C"],
+      [5, "E"],
+      [6, "F"],
+    ],
+  );
+  assert.equal((await draftCards()).length, 5);
+  console.log("Independent clone and 2/3/5/6 answer choices OK");
   await visit("/admin/questions");
   await page.setViewportSize({ width: 1506, height: 850 });
   const guide = page.getByRole("button", { name: "Hướng dẫn" });
@@ -903,14 +944,14 @@ try {
   await workbook.xlsx.readFile(await template.path());
   const input = workbook.worksheets[0];
   assert.equal(input.name, "Câu hỏi");
-  assert.equal(input.getCell("G201").dataValidation.type, "list");
+  assert.equal(input.getCell("H201").dataValidation.type, "list");
   assert.equal(input.getCell("A2").dataValidation.formulae[0], "DanhMuc");
   assert(workbook.definedNames.getRanges("DanhMuc").ranges.length);
   assert.equal(workbook.getWorksheet("Danh mục").rowCount, 5);
   const sample = workbook.getWorksheet("Hướng dẫn").getRow(9).values;
   input.getRow(2).values = sample;
   input.getCell("B2").value = "Câu kiểm thử tải lên từ mẫu";
-  input.getCell("G2").value = "E";
+  input.getCell("H2").value = "E";
   async function upload(label) {
     const event = page.waitForEvent("filechooser");
     await page.getByRole("button", { name: label, exact: true }).click();
@@ -926,7 +967,7 @@ try {
   await page.locator(".preview-list [role=alert]").waitFor();
   const submit = page.getByRole("button", { name: "Xác nhận nhập" });
   assert(await submit.isDisabled());
-  input.getCell("G2").value = "B";
+  input.getCell("H2").value = "B";
   await upload("Chọn tệp khác");
   await page.getByText("1/1 câu hợp lệ", { exact: false }).waitFor();
   assert.equal((await adminState()).questions.length, 13);
@@ -959,6 +1000,49 @@ try {
   console.log(
     "Template, dropdowns, preview, correction and confirmed upload OK",
   );
+  await page.locator(".add-item").click();
+  const form = page.locator("dialog[open] form");
+  const stem = "Câu hỏi tạo trực tiếp từ biểu mẫu";
+  await form.locator("[name=content]").fill(stem);
+  const choices = form.locator("input[name=answers]");
+  for (let i = 0; i < 4; i++) await choices.nth(i).fill("sdsd");
+  await form.getByLabel("Đáp án đúng D").check();
+  await form
+    .getByRole("alert")
+    .filter({ hasText: "A, B, C và D trùng nhau" })
+    .waitFor();
+  assert.equal(await form.locator('input[aria-invalid="true"]').count(), 4);
+  await form.getByRole("button", { name: "Lưu", exact: true }).click();
+  assert(await choices.first().evaluate((el) => document.activeElement === el));
+  for (const [i, answer] of [
+    "Hà Nội",
+    "Đà Nẵng",
+    "Huế",
+    " hà   nội ",
+  ].entries())
+    await choices.nth(i).fill(answer);
+  await form.getByLabel("Đáp án đúng B").check();
+  await form.locator("[name=explanation]").fill("Giải thích thử");
+  const saveQuestion = form.getByRole("button", { name: "Lưu", exact: true });
+  await saveQuestion.click();
+  await form
+    .getByRole("alert")
+    .filter({ hasText: "A và D trùng nhau" })
+    .waitFor();
+  assert.equal(await form.locator("[name=content]").inputValue(), stem);
+  await choices.nth(3).fill("Cần Thơ");
+  await saveQuestion.click();
+  await page.locator(".item").filter({ hasText: stem }).waitFor();
+  const created = (await adminState()).questions.filter(
+    (x) => x.content === stem,
+  );
+  assert.equal(created.length, 1);
+  assert.equal(created[0].correct_option_id, "B");
+  assert.deepEqual(
+    created[0].options.map((o) => o.text),
+    ["Hà Nội", "Đà Nẵng", "Huế", "Cần Thơ"],
+  );
+  console.log("Manual question creation, duplicate feedback and correction OK");
 } finally {
   server.kill();
   await browser.close();

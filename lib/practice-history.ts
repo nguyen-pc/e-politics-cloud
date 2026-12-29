@@ -16,7 +16,7 @@ export async function savePractice(
         .array(
           z.object({
             id: z.uuid().toLowerCase(),
-            choice: z.enum(["A", "B", "C", "D"]),
+            choice: z.string().regex(/^[A-Z]+$/),
           }),
         )
         .min(1)
@@ -34,7 +34,10 @@ export async function savePractice(
  from jsonb_array_elements($1::jsonb) with ordinality as a(item,pos)
  join quiz.questions q on q.id=(a.item->>'id')::uuid
  join quiz.categories c on c.id=q.category_id
- where q.practice_eligible order by a.pos`,
+ where q.practice_eligible and exists (
+   select 1 from jsonb_array_elements(q.options) opt
+   where opt->>'id'=a.item->>'choice'
+ ) order by a.pos`,
     [JSON.stringify(answers)],
   );
   if (rows.length !== answers.length) fail();

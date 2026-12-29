@@ -29,6 +29,10 @@ export type Category = {
   available: number;
 };
 export type Exam = {
+  revision: number;
+  description?: string;
+  exit_limit: number | null;
+  auto_submit: boolean;
   id: string;
   title: string;
   join_code: string;
@@ -52,6 +56,9 @@ export type Person = {
 };
 export type Result = Exam &
   Person & {
+    exam_id: string;
+    paper_number?: number | null;
+    can_review?: boolean;
     exit_count: number;
     started_at: string;
     submitted_at: string;
@@ -64,6 +71,17 @@ export type State = {
   setup: boolean;
   expired: boolean;
   history: Result[];
+  summary?: {
+    completed: number;
+    graded: number;
+    average: number | null;
+    highest: number | null;
+    passed: number;
+    bands: number[];
+    users: number;
+    questions: number;
+    exams: number;
+  };
   categories: Category[];
   questions: Question[];
   users: Person[];

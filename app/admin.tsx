@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import ExamQr from "./exam-qr";
+import { BankAnswers } from "./answer-fields";
 import {
   Users,
   ShieldCheck,
@@ -20,7 +21,6 @@ import {
 import { api, Button, fields, type State } from "./ui";
 import QuestionGuide from "./question-guide";
 import { ConfirmDialog, type Confirmation } from "./confirm-dialog";
-import ExamFields from "./exam-fields";
 import ExcelImport from "./question-import";
 function normalize(text: string) {
   return text
@@ -65,9 +65,12 @@ export default function Admin({ s, page }: { s: State; page: string }) {
     [busy, lock] = useState(false),
     [notice, setNotice] = useState("");
   const cat = s.categories.find((x) => x.id === id),
-    q = s.questions.find((x) => x.id === id),
-    exam = s.exams.find((x) => x.id === id);
+    q = s.questions.find((x) => x.id === id);
   function dialog(m = "", key = "") {
+    if (page === "exams" && (m === "edit" || m === "clone")) {
+      location.assign("/admin/exams?" + m + "=" + (key || "new"));
+      return;
+    }
     edit(key);
     open(m);
     err("");
@@ -91,30 +94,27 @@ export default function Admin({ s, page }: { s: State; page: string }) {
     const f = e.currentTarget,
       b = fields(f),
       key = mode === "clone" ? "" : id;
-    if (page === "exams") {
-      const pool = new FormData(f).getAll("pool");
-      const limit = b.mode === "fixed" ? 200 : 2000;
-      if (pool.length > limit)
-        return err("Vui lòng chọn tối đa " + limit + " câu hỏi.");
-      return void save("exam", {
-        ...b,
-        id: key,
-        count: +b.count,
-        pass: +b.pass,
-        minutes: +b.minutes,
-        start: new Date(b.start).toISOString(),
-        end: new Date(b.end).toISOString(),
-        pool,
-        release: !!b.release,
-      });
-    }
-    if (page === "questions")
+    if (page === "questions") {
+      if (!b.category_id)
+        return err("Hãy tạo và chọn danh mục trước khi lưu câu hỏi.");
+      const duplicate = f.querySelector<HTMLInputElement>(
+        'input[name="answers"][aria-invalid="true"]',
+      );
+      if (duplicate) {
+        duplicate.focus();
+        return;
+      }
+      if (!b.key)
+        return err(
+          "Hãy chọn đáp án đúng bằng cách bấm vào ô tròn cạnh lựa chọn.",
+        );
       return void save("question", {
         ...b,
         id: key,
-        answers: Array.from("ABCD", (k) => b[k]),
+        answers: new FormData(f).getAll("answers"),
         practice: !!b.practice,
       });
+    }
     if (adminTab && !id)
       return void save("admins/create", {
         ...b,
@@ -351,7 +351,12 @@ export default function Admin({ s, page }: { s: State; page: string }) {
           busy={busy}
           error={error}
           onCancel={() => request(null)}
-          onConfirm={() => save(pending.op, { id: pending.id })}
+          onConfirm={() =>
+            save(pending.op, {
+              id: pending.id,
+              revision: s.exams.find((e) => e.id === pending.id)?.revision,
+            })
+          }
         />
       )}
       {notice && <p role="status">{notice}</p>}
@@ -576,7 +581,14 @@ export default function Admin({ s, page }: { s: State; page: string }) {
           onCancel={() => dialog()}
           className="panel"
         >
-          <form className="stack" onSubmit={submit}>
+          <form
+            className="stack"
+            onSubmit={submit}
+            noValidate={page === "questions"}
+            onInput={() => {
+              if (page === "questions" && error) err("");
+            }}
+          >
             <div className="row">
               <h2>
                 {usersPage
@@ -675,24 +687,7 @@ export default function Admin({ s, page }: { s: State; page: string }) {
                   Nội dung
                   <textarea required name="content" defaultValue={q?.content} />
                 </label>
-                {Array.from("ABCD", (k, i) => (
-                  <label key={k}>
-                    Lựa chọn {k}
-                    <input
-                      name={k}
-                      required
-                      defaultValue={q?.options[i].text}
-                    />
-                  </label>
-                ))}
-                <label>
-                  Đáp án đúng
-                  <select name="key" defaultValue={q?.correct_option_id}>
-                    {Array.from("ABCD", (k) => (
-                      <option key={k}>{k}</option>
-                    ))}
-                  </select>
-                </label>
+                <BankAnswers key={q?.id ?? "new"} question={q} />
                 <label>
                   Giải thích
                   <textarea name="explanation" defaultValue={q?.explanation} />
@@ -707,14 +702,7 @@ export default function Admin({ s, page }: { s: State; page: string }) {
                 </label>
                 {q && <p>Bản cũ được lưu trữ để giữ nguyên đề đã xuất bản.</p>}
               </>
-            ) : (
-              <ExamFields
-                exam={exam}
-                clone={mode === "clone"}
-                categories={s.categories}
-                questions={s.questions}
-              />
-            )}
+            ) : null}
             {error && <p role="alert">{error}</p>}
             <Button disabled={busy}>{busy ? "Đang xử lý…" : "Lưu"}</Button>
           </form>
